@@ -9,3 +9,5 @@ bcrypt>=4.2
 python-dotenv>=1.0
 whitenoise>=6.8
 requests>=2.32
+gunicorn>=23.0
+dj-database-url>=2.3
