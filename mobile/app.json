@@ -16,13 +16,21 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/humanon_logo.png",
         "backgroundColor": "#f8fafc"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-secure-store",
       "expo-notifications",
       "expo-image-picker",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f6e4c36f-93ec-4751-8a18-cd6ccdd2f236"
+      }
+    }
   }
 }
