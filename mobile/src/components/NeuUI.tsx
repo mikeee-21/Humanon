@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -11,6 +11,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { Eye, EyeOff } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeContext";
 
@@ -230,8 +231,11 @@ export function NeuPill({
 }
 
 export function NeuInput(props: TextInputProps & { label?: string }) {
-  const { label, style, ...rest } = props;
+  const { label, style, secureTextEntry, ...rest } = props;
   const { palette } = useTheme();
+  const [hidden, setHidden] = useState(true);
+  const isPassword = Boolean(secureTextEntry);
+
   return (
     <View className="gap-1.5">
       {label ? (
@@ -239,20 +243,52 @@ export function NeuInput(props: TextInputProps & { label?: string }) {
           {label}
         </Text>
       ) : null}
-      <TextInput
-        placeholderTextColor={palette.muted}
-        {...rest}
-        className="rounded-xl px-4 py-3 text-sm"
-        style={[
-          {
+      {isPassword ? (
+        <View
+          className="flex-row items-center rounded-xl"
+          style={{
             backgroundColor: palette.surface,
-            color: palette.text,
             borderWidth: 1,
             borderColor: palette.border,
-          },
-          style,
-        ]}
-      />
+          }}
+        >
+          <TextInput
+            placeholderTextColor={palette.muted}
+            {...rest}
+            secureTextEntry={hidden}
+            className="flex-1 px-4 py-3 text-sm"
+            style={[{ color: palette.text }, style]}
+          />
+          <Pressable
+            onPress={() => setHidden((prev) => !prev)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? "Show password" : "Hide password"}
+            className="px-3.5 py-3"
+          >
+            {hidden ? (
+              <Eye color={palette.muted} size={18} />
+            ) : (
+              <EyeOff color={palette.text} size={18} />
+            )}
+          </Pressable>
+        </View>
+      ) : (
+        <TextInput
+          placeholderTextColor={palette.muted}
+          {...rest}
+          className="rounded-xl px-4 py-3 text-sm"
+          style={[
+            {
+              backgroundColor: palette.surface,
+              color: palette.text,
+              borderWidth: 1,
+              borderColor: palette.border,
+            },
+            style,
+          ]}
+        />
+      )}
     </View>
   );
 }

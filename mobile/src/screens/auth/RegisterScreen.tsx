@@ -20,6 +20,7 @@ export function RegisterScreen({ navigation }: any) {
     email: "",
     password: "",
   });
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const setField = (key: keyof typeof form, val: string) => setForm((prev) => ({ ...prev, [key]: val }));
@@ -35,6 +36,14 @@ export function RegisterScreen({ navigation }: any) {
   const handleSubmit = async () => {
     if (!form.username.trim() || !form.email.trim() || form.password.length < 8) {
       Alert.alert("Check details", "Enter a username, valid email, and password (8+ chars with letter & number).");
+      return;
+    }
+    if (!confirmPassword) {
+      Alert.alert("Confirm password", "Please retype your password to confirm.");
+      return;
+    }
+    if (form.password !== confirmPassword) {
+      Alert.alert("Password mismatch", "Passwords do not match. Please check and try again.");
       return;
     }
     setSubmitting(true);
@@ -88,6 +97,14 @@ export function RegisterScreen({ navigation }: any) {
                 <NeuInput label="Username" value={form.username} onChangeText={(v) => setField("username", v)} autoCapitalize="none" placeholder="juan_dev" />
                 <NeuInput label="Email" value={form.email} onChangeText={(v) => setField("email", v)} autoCapitalize="none" keyboardType="email-address" placeholder="you@email.com" />
                 <NeuInput label="Password" value={form.password} onChangeText={(v) => setField("password", v)} secureTextEntry placeholder="8+ chars, letter & number" />
+                <View className="gap-1">
+                  <NeuInput label="Confirm Password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry placeholder="Retype your password" />
+                  {confirmPassword.length > 0 && confirmPassword !== form.password ? (
+                    <Text className="px-1 text-[11px] font-semibold text-rose-600">
+                      Passwords do not match.
+                    </Text>
+                  ) : null}
+                </View>
                 <View className="flex-row gap-3">
                   <NeuButton title="Back" onPress={() => setStep(1)} className="flex-1" />
                   <NeuButton title="Create Account" primary loading={submitting} onPress={handleSubmit} className="flex-1" />
