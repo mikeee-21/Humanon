@@ -2,7 +2,7 @@
   "expo": {
     "name": "Humanon",
     "slug": "humanon",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "./assets/humanon_logo.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.humanon.app",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/humanon_logo.png",
         "backgroundColor": "#f8fafc"

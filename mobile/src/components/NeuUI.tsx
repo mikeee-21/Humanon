@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   Text,
@@ -30,7 +31,9 @@ export function NeuScreen({ children, className = "" }: { children: React.ReactN
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.bg }} className={className}>
-      <Animated.View style={{ flex: 1, opacity }}>{children}</Animated.View>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Animated.View style={{ flex: 1, opacity }}>{children}</Animated.View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { ArrowLeft, Moon, Sun } from "lucide-react-native";
 import { useAuth } from "../../auth/AuthContext";
 import { NeuButton, NeuCard, NeuInput, NeuScreen } from "../../components/NeuUI";
@@ -31,8 +31,11 @@ export function LoginScreen({ navigation }: any) {
 
   return (
     <NeuScreen>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 20 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 20, paddingBottom: 32 }}
+      >
           <View className="mb-5 flex-row items-center justify-between">
             <Pressable
               onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Landing"))}
@@ -99,7 +102,6 @@ export function LoginScreen({ navigation }: any) {
             </Pressable>
           </NeuCard>
         </ScrollView>
-      </KeyboardAvoidingView>
     </NeuScreen>
   );
 }
