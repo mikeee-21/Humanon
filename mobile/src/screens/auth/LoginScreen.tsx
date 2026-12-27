@@ -32,7 +32,7 @@ export function LoginScreen({ navigation }: any) {
   return (
     <NeuScreen>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 20 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 20 }}>
           <View className="mb-5 flex-row items-center justify-between">
             <Pressable
               onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Landing"))}

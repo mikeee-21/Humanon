@@ -19,7 +19,7 @@ export function MoreScreen({ navigation }: any) {
 
   return (
     <NeuScreen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14 }}>
         <Text style={{ color: palette.text }} className="text-2xl font-extrabold">
           More &amp; Analytics
         </Text>
@@ -114,7 +114,7 @@ export function StudentSupportScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >
@@ -197,7 +197,7 @@ export function NotificationsScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 12 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >
@@ -232,30 +232,108 @@ export function NotificationsScreen() {
   );
 }
 
+const REMINDER_PRESETS = [
+  { label: "12h", hours: 12 },
+  { label: "24h", hours: 24 },
+  { label: "48h", hours: 48 },
+  { label: "3d", hours: 72 },
+  { label: "7d", hours: 168 },
+];
+
+const TIMEZONES = [
+  "Asia/Manila",
+  "Asia/Singapore",
+  "UTC",
+  "America/New_York",
+  "America/Los_Angeles",
+  "Europe/London",
+];
+
 export function ProfileSettingsScreen() {
   const { palette, isDark, toggleMode } = useTheme();
   const { user, logout, refreshProfile } = useAuth();
+  const [firstName, setFirstName] = useState(user?.first_name || "");
+  const [middleName, setMiddleName] = useState(user?.middle_name || "");
+  const [lastName, setLastName] = useState(user?.last_name || "");
+  const [dob, setDob] = useState(user?.date_of_birth || "");
+  const [username, setUsername] = useState(user?.username || "");
+  const [email, setEmail] = useState(user?.email || "");
   const [course, setCourse] = useState(user?.course || "");
   const [yearLevel, setYearLevel] = useState(user?.year_level || "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [enableReminders, setEnableReminders] = useState(Boolean(user?.enable_reminders ?? true));
-  const [reminderHours, setReminderHours] = useState(String(user?.reminder_hours ?? 48));
+  const [reminderHours, setReminderHours] = useState(Number(user?.reminder_hours ?? 48));
+  const [defaultStudyMins, setDefaultStudyMins] = useState(String(user?.default_estimated_minutes ?? 60));
+  const [tz, setTz] = useState(user?.timezone || "Asia/Manila");
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const handleAvatarUpload = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+    if (res.canceled || !res.assets[0]) return;
+    setUploadingAvatar(true);
+    try {
+      const fd = new FormData();
+      fd.append("avatar", { uri: res.assets[0].uri, name: "avatar.jpg", type: "image/jpeg" } as any);
+      await apiRequest("/auth/profile/", { method: "PUT", body: fd, isMultipart: true });
+      await refreshProfile();
+      Alert.alert("Updated", "Profile photo updated.");
+    } catch (err: any) {
+      Alert.alert("Upload Error", err.message);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setUploadingAvatar(true);
+    try {
+      await apiRequest("/auth/profile/", {
+        method: "PUT",
+        body: JSON.stringify({ remove_avatar: true }),
+      });
+      await refreshProfile();
+    } catch (err: any) {
+      Alert.alert("Error", err.message);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
     try {
+      const profilePayload: Record<string, any> = {
+        first_name: firstName.trim(),
+        middle_name: middleName.trim(),
+        last_name: lastName.trim(),
+        date_of_birth: dob.trim(),
+        username: username.trim(),
+        email: email.trim(),
+        course: course.trim(),
+        year_level: yearLevel.trim(),
+      };
+      if (newPassword.trim()) {
+        profilePayload.current_password = currentPassword;
+        profilePayload.new_password = newPassword.trim();
+      }
       await apiRequest("/auth/profile/", {
         method: "PUT",
-        body: JSON.stringify({ course, year_level: yearLevel }),
+        body: JSON.stringify(profilePayload),
       });
       await apiRequest("/auth/settings/", {
         method: "PUT",
         body: JSON.stringify({
           theme: isDark ? "dark" : "light",
+          timezone: tz,
           enable_reminders: enableReminders,
-          reminder_hours: Number(reminderHours) || 48,
+          reminder_hours: reminderHours,
+          default_estimated_minutes: Math.max(5, Math.min(1440, Number(defaultStudyMins) || 60)),
         }),
       });
+      setCurrentPassword("");
+      setNewPassword("");
       await refreshProfile();
       Alert.alert("Saved", "Profile and settings updated.");
     } catch (err: any) {
@@ -267,17 +345,70 @@ export function ProfileSettingsScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
-        <NeuCard className="gap-2">
-          <Text style={{ color: palette.text }} className="text-lg font-extrabold">
-            {user?.display_name}
-          </Text>
-          <Text style={{ color: palette.muted }} className="text-xs">
-            @{user?.username} &bull; {user?.email} &bull; {user?.role}
-          </Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14 }}>
+        {/* Avatar & Identity Card */}
+        <NeuCard className="items-center gap-3 p-5">
+          {user?.avatar_url ? (
+            <Image source={{ uri: user.avatar_url }} className="h-24 w-24 rounded-3xl" resizeMode="cover" />
+          ) : (
+            <View
+              className="h-24 w-24 items-center justify-center rounded-3xl"
+              style={{ backgroundColor: palette.accent }}
+            >
+              <Text style={{ color: palette.accentFg }} className="text-3xl font-extrabold">
+                {(user?.first_name || user?.username || "U").charAt(0).toUpperCase()}
+              </Text>
+            </View>
+          )}
+          <View className="items-center">
+            <Text style={{ color: palette.text }} className="text-lg font-extrabold">
+              {user?.display_name}
+            </Text>
+            <Text style={{ color: palette.muted }} className="text-xs">
+              @{user?.username} &bull; {user?.email} &bull; {user?.role}
+            </Text>
+          </View>
+          <View className="flex-row gap-2">
+            <NeuButton title="Change Photo" loading={uploadingAvatar} onPress={handleAvatarUpload} />
+            {user?.avatar_url ? (
+              <NeuButton title="Remove Photo" danger onPress={handleRemoveAvatar} />
+            ) : null}
+          </View>
         </NeuCard>
 
+        {/* Personal & Academic Details */}
+        <NeuCard className="gap-3">
+          <Text style={{ color: palette.text }} className="text-base font-extrabold">
+            Personal &amp; Academic Info
+          </Text>
+          <NeuInput label="First Name" value={firstName} onChangeText={setFirstName} />
+          <NeuInput label="Middle Name (Optional)" value={middleName} onChangeText={setMiddleName} />
+          <NeuInput label="Last Name" value={lastName} onChangeText={setLastName} />
+          <NeuInput label="Date of Birth (YYYY-MM-DD)" value={dob} onChangeText={setDob} placeholder="2004-05-15" />
+          {user?.role === "STUDENT" ? (
+            <>
+              <NeuInput label="Course / Program" value={course} onChangeText={setCourse} placeholder="e.g., BSIT" />
+              <NeuInput label="Year Level" value={yearLevel} onChangeText={setYearLevel} placeholder="e.g., 4th Year" />
+            </>
+          ) : null}
+        </NeuCard>
+
+        {/* Account & Password */}
+        <NeuCard className="gap-3">
+          <Text style={{ color: palette.text }} className="text-base font-extrabold">
+            Account &amp; Password
+          </Text>
+          <NeuInput label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" />
+          <NeuInput label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+          <NeuInput label="Current Password" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry placeholder="Only needed to change password" />
+          <NeuInput label="New Password" value={newPassword} onChangeText={setNewPassword} secureTextEntry placeholder="8+ chars, letter & number" />
+        </NeuCard>
+
+        {/* Preferences & Reminders */}
         <NeuCard className="gap-3.5">
+          <Text style={{ color: palette.text }} className="text-base font-extrabold">
+            Preferences
+          </Text>
           <View className="flex-row items-center justify-between">
             <Text style={{ color: palette.text }} className="text-sm font-bold">
               Dark Mode
@@ -285,21 +416,41 @@ export function ProfileSettingsScreen() {
             <Switch value={isDark} onValueChange={() => { toggleMode(); }} />
           </View>
 
+          <View className="gap-1.5">
+            <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+              Timezone
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {TIMEZONES.map((z) => (
+                <NeuPill key={z} label={z} active={tz === z} onPress={() => setTz(z)} />
+              ))}
+            </ScrollView>
+          </View>
+
           {user?.role === "STUDENT" ? (
             <>
-              <NeuInput label="Course / Program" value={course} onChangeText={setCourse} placeholder="BSIT" />
-              <NeuInput label="Year Level" value={yearLevel} onChangeText={setYearLevel} placeholder="4th Year" />
               <View className="flex-row items-center justify-between">
                 <Text style={{ color: palette.text }} className="text-sm font-bold">
                   Deadline Reminders
                 </Text>
                 <Switch value={enableReminders} onValueChange={setEnableReminders} />
               </View>
+              <View className="gap-1.5">
+                <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+                  Reminder Lead Time
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {REMINDER_PRESETS.map((p) => (
+                    <NeuPill key={p.hours} label={p.label} active={reminderHours === p.hours} onPress={() => setReminderHours(p.hours)} />
+                  ))}
+                </View>
+              </View>
               <NeuInput
-                label="Reminder Lead Time (Hours)"
-                value={reminderHours}
-                onChangeText={setReminderHours}
+                label="Default Study Minutes"
+                value={defaultStudyMins}
+                onChangeText={setDefaultStudyMins}
                 keyboardType="numeric"
+                placeholder="60"
               />
             </>
           ) : null}

@@ -57,7 +57,7 @@ export function AdminUsersScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >
@@ -174,8 +174,8 @@ export function AdminUsersScreen() {
 
       {/* Deactivation Reason Modal */}
       <Modal visible={Boolean(deactUser)} animationType="slide" transparent>
-        <View className="flex-1 justify-end bg-black/50">
-          <NeuCard className="gap-3.5 rounded-b-none p-6">
+        <View className="flex-1 justify-end bg-black/35">
+          <NeuCard animated={false} className="gap-3.5 rounded-b-none p-6">
             <Text style={{ color: palette.text }} className="text-lg font-extrabold">
               Deactivate @{deactUser?.username}
             </Text>

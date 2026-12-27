@@ -11,7 +11,7 @@ export function AdminMoreScreen({ navigation }: any) {
   const { user } = useAuth();
   return (
     <NeuScreen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14 }}>
         <Text style={{ color: palette.text }} className="text-2xl font-extrabold">
           Admin Tools
         </Text>
@@ -41,7 +41,7 @@ export function AdminEngagementScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >
@@ -122,7 +122,7 @@ export function AdminActivityScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >
@@ -175,7 +175,7 @@ export function AdminReportsScreen() {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >

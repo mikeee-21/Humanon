@@ -3,7 +3,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
-import { StudySession } from "../../api/types";
+import { StudySession, Task } from "../../api/types";
 import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
 
@@ -12,16 +12,28 @@ export function FocusScreen({ route }: any) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS");
   const [plannedMins, setPlannedMins] = useState(25);
+  const [customMins, setCustomMins] = useState("");
   const [remainingSecs, setRemainingSecs] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [note, setNote] = useState("");
+  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(route?.params?.taskId || null);
   const [resumedFromId, setResumedFromId] = useState<number | null>(null);
-  const taskId = route?.params?.taskId || null;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (route?.params?.taskId) {
+      setSelectedTaskId(route.params.taskId);
+    }
+  }, [route?.params?.taskId]);
 
   const { data } = useQuery({
     queryKey: ["sessions"],
     queryFn: () => apiRequest<{ summary: any; data: StudySession[] }>("/sessions/"),
+  });
+
+  const { data: activeTasksRes } = useQuery({
+    queryKey: ["focus-tasks"],
+    queryFn: () => apiRequest<{ results: Task[] }>("/tasks/?status=PENDING"),
   });
 
   const logMutation = useMutation({
@@ -31,6 +43,15 @@ export function FocusScreen({ route }: any) {
       setNote("");
       setResumedFromId(null);
       qc.invalidateQueries({ queryKey: ["sessions"] });
+      qc.invalidateQueries({ queryKey: ["analytics"] });
+    },
+  });
+
+  const deleteSessionMutation = useMutation({
+    mutationFn: (id: number) => apiRequest(`/sessions/${id}/`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      qc.invalidateQueries({ queryKey: ["analytics"] });
     },
   });
 
@@ -48,7 +69,7 @@ export function FocusScreen({ route }: any) {
             planned_minutes: plannedMins,
             remaining_seconds: 0,
             mode,
-            task: taskId,
+            task: selectedTaskId,
             note,
             resumed_from_id: resumedFromId,
           });
@@ -68,6 +89,16 @@ export function FocusScreen({ route }: any) {
     setRemainingSecs(mins * 60);
   };
 
+  const applyCustomDuration = () => {
+    const parsed = Number(customMins);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 180) {
+      Alert.alert("Invalid Duration", "Enter a custom duration between 1 and 180 minutes.");
+      return;
+    }
+    selectPreset(Math.round(parsed));
+    setCustomMins("");
+  };
+
   const saveEarly = () => {
     setRunning(false);
     const elapsed = plannedMins * 60 - remainingSecs;
@@ -78,7 +109,7 @@ export function FocusScreen({ route }: any) {
       planned_minutes: plannedMins,
       remaining_seconds: remAfter,
       mode,
-      task: taskId,
+      task: selectedTaskId,
       note,
       resumed_from_id: resumedFromId,
     });
@@ -88,10 +119,11 @@ export function FocusScreen({ route }: any) {
   const minsDisplay = `${String(Math.floor(remainingSecs / 60)).padStart(2, "0")}:${String(remainingSecs % 60).padStart(2, "0")}`;
   const summary = data?.summary || {};
   const sessions = data?.data || [];
+  const activeTasks = activeTasksRes?.results || [];
 
   return (
     <NeuScreen>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 16 }}>
         <Text style={{ color: palette.text }} className="text-2xl font-extrabold">
           Focus Timer
         </Text>
@@ -140,6 +172,38 @@ export function FocusScreen({ route }: any) {
             ))}
           </View>
 
+          {/* Custom Minutes */}
+          <View className="w-full flex-row items-end gap-2">
+            <View className="flex-1">
+              <NeuInput
+                label="Custom Minutes (1–180)"
+                value={customMins}
+                onChangeText={setCustomMins}
+                keyboardType="numeric"
+                placeholder="e.g., 35"
+              />
+            </View>
+            <NeuButton title="Set" onPress={applyCustomDuration} />
+          </View>
+
+          {/* Linked Task Selector */}
+          <View className="w-full gap-1.5">
+            <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+              Focusing On Task (Optional)
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              <NeuPill label="General Study" active={selectedTaskId === null} onPress={() => setSelectedTaskId(null)} />
+              {activeTasks.map((t) => (
+                <NeuPill
+                  key={t.id}
+                  label={t.title.length > 22 ? `${t.title.slice(0, 22)}…` : t.title}
+                  active={selectedTaskId === t.id}
+                  onPress={() => setSelectedTaskId(t.id)}
+                />
+              ))}
+            </ScrollView>
+          </View>
+
           <View className="w-full">
             <NeuInput label="Session Note (Optional)" value={note} onChangeText={setNote} placeholder="What are you studying?" />
           </View>
@@ -155,34 +219,52 @@ export function FocusScreen({ route }: any) {
           <Text style={{ color: palette.text }} className="text-base font-extrabold">
             Recent Sessions (Cross-Device Synced)
           </Text>
-          {sessions.map((s) => (
-            <NeuInset key={s.id} className="flex-row items-center justify-between gap-2">
-              <View className="flex-1">
-                <Text style={{ color: palette.text }} className="text-xs font-extrabold">
-                  {s.mode} &bull; {s.duration_minutes}m {s.task_title ? `• ${s.task_title}` : ""}
-                </Text>
-                {s.is_resumable ? (
-                  <Text className="text-[11px] font-bold text-amber-600">
-                    Partial ({Math.ceil(s.remaining_seconds / 60)}m remaining)
+          {sessions.length ? (
+            sessions.map((s) => (
+              <NeuInset key={s.id} className="flex-row items-center justify-between gap-2">
+                <View className="flex-1">
+                  <Text style={{ color: palette.text }} className="text-xs font-extrabold">
+                    {s.mode} &bull; {s.duration_minutes}m {s.task_title ? `• ${s.task_title}` : ""}
                   </Text>
-                ) : null}
-              </View>
-              {s.is_resumable ? (
-                <NeuButton
-                  title="Continue"
-                  primary
-                  onPress={() => {
-                    setResumedFromId(s.id);
-                    setMode(s.mode);
-                    setPlannedMins(Math.max(1, Math.round(s.remaining_seconds / 60)));
-                    setRemainingSecs(s.remaining_seconds);
-                    setRunning(true);
-                  }}
-                  className="px-3 py-1.5"
-                />
-              ) : null}
-            </NeuInset>
-          ))}
+                  {s.note ? (
+                    <Text style={{ color: palette.muted }} className="text-[11px]">{s.note}</Text>
+                  ) : null}
+                  {s.is_resumable ? (
+                    <Text className="text-[11px] font-bold text-amber-600">
+                      Partial ({Math.ceil(s.remaining_seconds / 60)}m remaining)
+                    </Text>
+                  ) : null}
+                </View>
+                <View className="flex-row gap-1.5">
+                  {s.is_resumable ? (
+                    <NeuButton
+                      title="Continue"
+                      primary
+                      onPress={() => {
+                        setResumedFromId(s.id);
+                        setMode(s.mode);
+                        setSelectedTaskId(s.task);
+                        setPlannedMins(Math.max(1, Math.round(s.remaining_seconds / 60)));
+                        setRemainingSecs(s.remaining_seconds);
+                        setRunning(true);
+                      }}
+                      className="px-2.5 py-1.5"
+                    />
+                  ) : null}
+                  <NeuButton
+                    title="Delete"
+                    danger
+                    onPress={() => deleteSessionMutation.mutate(s.id)}
+                    className="px-2.5 py-1.5"
+                  />
+                </View>
+              </NeuInset>
+            ))
+          ) : (
+            <Text style={{ color: palette.muted }} className="text-xs">
+              No study sessions logged yet.
+            </Text>
+          )}
         </NeuCard>
       </ScrollView>
     </NeuScreen>

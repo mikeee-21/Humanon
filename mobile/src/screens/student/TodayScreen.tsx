@@ -31,7 +31,7 @@ export function TodayScreen({ navigation }: any) {
 
   return (
     <NeuScreen>
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, gap: 16 }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       >
