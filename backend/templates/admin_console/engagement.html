@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="neu-card flex flex-wrap items-center justify-between gap-3 p-4">
+  <div class="flex gap-2">
+    <a href="?days=7" class="neu-pill {% if data.days == 7 %}active{% endif %} px-4 py-1.5 text-xs font-bold">Last 7 Days</a>
+    <a href="?days=30" class="neu-pill {% if data.days == 30 %}active{% endif %} px-4 py-1.5 text-xs font-bold">Last 30 Days</a>
+  </div>
+  <a href="{% url 'admin_console:engagement_export_csv' %}?days={{ data.days }}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+    <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Export CSV</span>
+  </a>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="neu-card p-5"><p class="text-[11px] font-bold uppercase text-slate-500">Engaged Students</p><p class="mt-1 text-2xl font-extrabold">{{ data.engaged_students }}</p><p class="text-[11px] text-slate-500">{{ data.engaged_pct }}% of {{ data.total_students }}</p></div>
+  <div class="neu-card p-5"><p class="text-[11px] font-bold uppercase text-emerald-500">Tasks Completed</p><p class="mt-1 text-2xl font-extrabold">{{ data.total_completed_tasks }}</p><p class="text-[11px] text-slate-500">By {{ data.task_students }} student(s)</p></div>
+  <div class="neu-card p-5"><p class="text-[11px] font-bold uppercase text-slate-500">Total Study Time</p><p class="mt-1 text-2xl font-extrabold">{{ data.total_focus_minutes }}m</p><p class="text-[11px] text-slate-500">By {{ data.focus_students }} student(s)</p></div>
+  <div class="neu-card p-5"><p class="text-[11px] font-bold uppercase text-slate-500">Avg. Study / Day</p><p class="mt-1 text-2xl font-extrabold">{{ data.avg_focus_per_active_day }}m</p><p class="text-[11px] text-slate-500">Across {{ data.active_days }} active day(s)</p></div>
+</div>
+
+<div class="neu-card p-6">
+  <h2 class="text-base font-extrabold">Daily Study &amp; Task Activity</h2>
+  <div class="mt-4 h-64"><canvas id="engagement-chart"></canvas></div>
+</div>
+
+<div class="grid gap-5 lg:grid-cols-5">
+  <section class="neu-card space-y-3 p-5 lg:col-span-2">
+    <h2 class="text-base font-extrabold">Most Active Students</h2>
+    {% for st in data.top_students %}
+      <div class="neu-card-sm flex items-center justify-between gap-3 p-3">
+        <div><p class="text-xs font-extrabold">{{ st.name }}</p><p class="text-[11px] text-slate-500">@{{ st.username }}</p></div>
+        <div class="text-right"><p class="text-xs font-extrabold">{{ st.focus_minutes }}m</p><p class="text-[10px] text-slate-500">{{ st.completed_tasks }} tasks</p></div>
+      </div>
+    {% empty %}
+      <p class="text-xs text-slate-500">No student activity in this range.</p>
+    {% endfor %}
+  </section>
+
+  <section class="neu-card p-5 lg:col-span-3">
+    <h2 class="mb-3 text-base font-extrabold">Daily Breakdown</h2>
+    <div class="max-h-[380px] overflow-auto">
+      <table class="w-full text-left text-xs">
+        <thead><tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase text-slate-500"><th class="p-2">Date</th><th class="p-2">Tasks Done</th><th class="p-2">Study Mins</th><th class="p-2">Active Students</th></tr></thead>
+        <tbody class="divide-y divide-slate-300/15">
+          {% for d in daily_reversed %}
+            <tr>
+              <td class="p-2 font-bold">{{ d.day }}</td>
+              <td class="p-2">{{ d.completed_tasks_count }}</td>
+              <td class="p-2 font-semibold">{{ d.focus_minutes }}m</td>
+              <td class="p-2">{{ d.task_students }} / {{ d.focus_students }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const daily = {{ daily_json|safe }};
+  let ch;
+  function draw() {
+    const dark = document.documentElement.classList.contains("dark");
+    const txt = dark ? "#cbd5e1" : "#475569";
+    if (ch) ch.destroy();
+    ch = new Chart(document.getElementById("engagement-chart"), {
+      type: "bar",
+      data: {
+        labels: daily.map((d) => d.day),
+        datasets: [
+          { label: "Study Minutes", data: daily.map((d) => d.focus_minutes), backgroundColor: dark ? "#f8fafc" : "#111318", borderRadius: 6 },
+          { label: "Tasks Completed", data: daily.map((d) => d.completed_tasks_count), backgroundColor: "#10b981", borderRadius: 6 },
+        ],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: txt } } } },
+    });
+  }
+  draw();
+  window.addEventListener("humanon:theme-changed", draw);
+</script>
+{% endblock %}

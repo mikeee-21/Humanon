@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-slate-500">Total Events</p><p class="text-2xl font-extrabold">{{ summary.total }}</p></div>
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-emerald-500">Accounts</p><p class="text-2xl font-extrabold">{{ summary.account }}</p></div>
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-amber-500">Support</p><p class="text-2xl font-extrabold">{{ summary.support }}</p></div>
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-indigo-500">Announcements</p><p class="text-2xl font-extrabold">{{ summary.announcement }}</p></div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap gap-2">
+    <a href="?category=ALL" class="neu-pill {% if category == 'ALL' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">All ({{ summary.total }})</a>
+    <a href="?category=ACCOUNT" class="neu-pill {% if category == 'ACCOUNT' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Accounts ({{ summary.account }})</a>
+    <a href="?category=SUPPORT" class="neu-pill {% if category == 'SUPPORT' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Support ({{ summary.support }})</a>
+    <a href="?category=ANNOUNCEMENT" class="neu-pill {% if category == 'ANNOUNCEMENT' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Announcements ({{ summary.announcement }})</a>
+  </div>
+  <a href="{% url 'admin_console:activity_export_csv' %}" class="neu-btn px-3.5 py-2 text-xs font-bold">Export CSV</a>
+</div>
+
+<form method="get" class="neu-card grid gap-3 p-4 sm:grid-cols-12">
+  <input type="hidden" name="category" value="{{ category }}" />
+  <input type="search" name="q" value="{{ q }}" placeholder="Search admin, target, or reason..." class="neu-input px-3.5 py-2 text-sm sm:col-span-7" />
+  <select name="sort" onchange="this.form.submit()" class="neu-input px-3 py-2 text-sm sm:col-span-4">
+    <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+    <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+    <option value="action" {% if sort == 'action' %}selected{% endif %}>Action (A–Z)</option>
+  </select>
+  <a href="{% url 'admin_console:activity' %}" class="neu-btn flex items-center justify-center px-3 py-2 text-xs font-bold sm:col-span-1">Clear</a>
+</form>
+
+<div class="neu-card overflow-x-auto p-5">
+  <table class="w-full min-w-[740px] text-left text-xs">
+    <thead>
+      <tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase text-slate-500">
+        <th class="p-3">Date &amp; Time</th><th class="p-3">Admin</th><th class="p-3">Target</th><th class="p-3">Action</th><th class="p-3">Change</th><th class="p-3">Details / Reason</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-300/15">
+      {% for e in entries %}
+        <tr>
+          <td class="whitespace-nowrap p-3 text-slate-500">{{ e.created_at|date:"M d, Y g:i A" }}</td>
+          <td class="p-3 font-bold">{{ e.actor_username }}</td>
+          <td class="p-3">{{ e.target_username }}</td>
+          <td class="p-3"><span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">{{ e.action }}</span></td>
+          <td class="whitespace-nowrap p-3">{{ e.previous_value }} &rarr; {{ e.new_value }}</td>
+          <td class="p-3 text-slate-500">{{ e.reason|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="p-6 text-center text-slate-500">No administrator activity recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

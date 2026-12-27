@@ -1,0 +1,254 @@
+<!-- Shared Add / Edit Task Modal (Fixed Priority Colors + Recurring Tasks + Checklists) -->
+<div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+  <div class="neu-modal-panel max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-7">
+    <div class="mb-5 flex items-center justify-between border-b border-slate-300/20 pb-4">
+      <div>
+        <h2 id="task-modal-heading" class="text-lg font-extrabold tracking-tight">Add New Task</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Set deadlines, priority, repeat schedule, and step checklist</p>
+      </div>
+      <button id="close-task-modal" type="button" class="neu-btn flex h-9 w-9 items-center justify-center rounded-xl" aria-label="Close modal">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+
+    <form id="modal-task-form" method="post" action="{% url 'academics:task_save' %}" class="space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="task_id" id="modal-task-id" value="" />
+      <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+      <input type="hidden" name="priority" id="modal-task-priority" value="2" />
+      <input type="hidden" name="status" id="modal-task-status" value="PENDING" />
+      <input type="hidden" name="subtasks_json" id="modal-subtasks-json" value="[]" />
+
+      <div>
+        <label for="modal-task-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Task Title</label>
+        <input type="text" name="title" id="modal-task-title" required minlength="2" maxlength="200"
+          placeholder="e.g., Chapter 4 Reflection Paper" class="neu-input w-full px-4 py-2.5 text-sm" />
+      </div>
+
+      <div class="grid gap-3.5 sm:grid-cols-2">
+        <div>
+          <label for="modal-subject-select" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject</label>
+          <select name="subject_id" id="modal-subject-select" class="neu-input w-full px-3.5 py-2.5 text-sm">
+            <option value="">No Subject</option>
+            {% for s in all_subjects %}
+              <option value="{{ s.id }}">{{ s.name }}{% if s.code %} ({{ s.code }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="modal-task-type" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Category</label>
+          <select name="task_type" id="modal-task-type" class="neu-input w-full px-3.5 py-2.5 text-sm">
+            <option value="ASSIGNMENT">Assignment</option>
+            <option value="QUIZ">Quiz</option>
+            <option value="EXAM">Exam</option>
+            <option value="PROJECT">Project</option>
+            <option value="OTHERS">Others</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="neu-inset space-y-3 p-3.5">
+        <div>
+          <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Priority</label>
+          <div id="modal-priority-pills" class="grid grid-cols-3 gap-2">
+            <button type="button" data-prio-val="1" class="neu-pill flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span><span>Low</span>
+            </button>
+            <button type="button" data-prio-val="2" class="neu-pill active flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+              <span class="h-2 w-2 rounded-full bg-amber-500"></span><span>Medium</span>
+            </button>
+            <button type="button" data-prio-val="3" class="neu-pill flex items-center justify-center gap-1.5 py-2 text-xs font-bold">
+              <span class="h-2 w-2 rounded-full bg-rose-500"></span><span>High</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</label>
+          <div id="modal-status-pills" class="grid grid-cols-3 gap-2">
+            <button type="button" data-status-val="PENDING" class="neu-pill active py-2 text-xs font-bold">To Do</button>
+            <button type="button" data-status-val="IN_PROGRESS" class="neu-pill py-2 text-xs font-bold">In Progress</button>
+            <button type="button" data-status-val="COMPLETED" class="neu-pill py-2 text-xs font-bold">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-3.5 sm:grid-cols-2">
+        <div>
+          <label for="modal-task-due" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Due Date &amp; Time</label>
+          <input type="datetime-local" name="due_date" id="modal-task-due" required class="neu-input w-full px-3.5 py-2.5 text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="modal-task-recurrence" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Repeat Schedule</label>
+          <select name="recurrence" id="modal-task-recurrence" class="neu-input w-full px-3.5 py-2.5 text-sm">
+            <option value="NONE">Does not repeat</option>
+            <option value="DAILY">Daily</option>
+            <option value="WEEKLY">Weekly</option>
+            <option value="MONTHLY">Monthly</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="neu-inset space-y-2.5 p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Estimated Study Time (Optional)</span>
+          <span class="text-[11px] text-slate-500">Default: {{ user.default_estimated_minutes }}m</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modal-task-hours" class="mb-1 block text-[11px] font-semibold text-slate-500">Hours (0–24)</label>
+            <input type="number" name="est_hours" id="modal-task-hours" min="0" max="24" value="0" class="neu-input w-full px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label for="modal-task-minutes" class="mb-1 block text-[11px] font-semibold text-slate-500">Minutes (0–59)</label>
+            <input type="number" name="est_minutes" id="modal-task-minutes" min="0" max="59" value="0" class="neu-input w-full px-3 py-2 text-sm font-bold" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-quick-mins="15" class="neu-pill px-2.5 py-1 text-[11px] font-bold">15m</button>
+          <button type="button" data-quick-mins="30" class="neu-pill px-2.5 py-1 text-[11px] font-bold">30m</button>
+          <button type="button" data-quick-mins="60" class="neu-pill px-2.5 py-1 text-[11px] font-bold">1h</button>
+          <button type="button" data-quick-mins="120" class="neu-pill px-2.5 py-1 text-[11px] font-bold">2h</button>
+          <button type="button" data-quick-mins="0" class="neu-pill px-2.5 py-1 text-[11px] font-bold text-slate-500">Clear</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="modal-task-desc" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Notes <span class="font-normal opacity-70">(Optional)</span></label>
+        <textarea name="description" id="modal-task-desc" rows="2" placeholder="Add helpful reminders or instructions..." class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
+      </div>
+
+      <div>
+        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Steps / Checklist <span class="font-normal opacity-70">(Optional)</span></label>
+        <div class="flex gap-2">
+          <input type="text" id="modal-subtask-input" placeholder="e.g., Outline Chapter 3" class="neu-input flex-1 px-3.5 py-2 text-sm" />
+          <button type="button" id="modal-add-subtask-btn" class="neu-btn px-3.5 py-2 text-xs font-bold">Add Step</button>
+        </div>
+        <div id="modal-subtask-list" class="mt-2 space-y-1.5"></div>
+      </div>
+
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" id="cancel-task-modal" class="neu-btn px-4 py-2.5 text-sm font-medium">Cancel</button>
+        <button type="submit" id="modal-save-btn" class="neu-btn-primary px-5 py-2.5 text-sm font-bold">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById("task-modal");
+    const prioInput = document.getElementById("modal-task-priority");
+    const statusInput = document.getElementById("modal-task-status");
+    const subJsonInput = document.getElementById("modal-subtasks-json");
+    const subListEl = document.getElementById("modal-subtask-list");
+    const subInput = document.getElementById("modal-subtask-input");
+    const hoursEl = document.getElementById("modal-task-hours");
+    const minsEl = document.getElementById("modal-task-minutes");
+    let modalSubtasks = [];
+
+    function syncPills() {
+      document.querySelectorAll("[data-prio-val]").forEach((b) => b.classList.toggle("active", b.dataset.prioVal === String(prioInput.value)));
+      document.querySelectorAll("[data-status-val]").forEach((b) => b.classList.toggle("active", b.dataset.statusVal === String(statusInput.value)));
+    }
+
+    function renderSubs() {
+      subJsonInput.value = JSON.stringify(modalSubtasks);
+      subListEl.innerHTML = modalSubtasks
+        .map((s, i) => `
+          <div class="neu-inset flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
+            <label class="flex flex-1 cursor-pointer items-center gap-2">
+              <input type="checkbox" data-sub-toggle="${i}" ${s.done ? "checked" : ""} class="rounded" />
+              <span class="${s.done ? "line-through opacity-50" : ""}"></span>
+            </label>
+            <button type="button" data-sub-remove="${i}" class="text-rose-500 font-bold hover:underline">Remove</button>
+          </div>`)
+        .join("");
+      subListEl.querySelectorAll("span").forEach((sp, i) => { sp.textContent = modalSubtasks[i].title; });
+    }
+
+    document.getElementById("modal-priority-pills")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-prio-val]");
+      if (btn) { prioInput.value = btn.dataset.prioVal; syncPills(); }
+    });
+    document.getElementById("modal-status-pills")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-status-val]");
+      if (btn) { statusInput.value = btn.dataset.statusVal; syncPills(); }
+    });
+    document.querySelectorAll("[data-quick-mins]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = Number(btn.dataset.quickMins);
+        hoursEl.value = Math.floor(m / 60);
+        minsEl.value = m % 60;
+      });
+    });
+
+    const addSub = () => {
+      const t = subInput.value.trim();
+      if (!t) return;
+      modalSubtasks.push({ id: `s-${Date.now()}-${modalSubtasks.length}`, title: t, done: false });
+      subInput.value = "";
+      renderSubs();
+    };
+    document.getElementById("modal-add-subtask-btn")?.addEventListener("click", addSub);
+    subInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addSub(); } });
+    subListEl?.addEventListener("click", (e) => {
+      if (e.target.dataset.subRemove !== undefined) {
+        modalSubtasks.splice(Number(e.target.dataset.subRemove), 1);
+        renderSubs();
+      }
+    });
+    subListEl?.addEventListener("change", (e) => {
+      if (e.target.dataset.subToggle !== undefined) {
+        modalSubtasks[Number(e.target.dataset.subToggle)].done = e.target.checked;
+        if (modalSubtasks.length) {
+          const allDone = modalSubtasks.every((s) => s.done);
+          const anyDone = modalSubtasks.some((s) => s.done);
+          statusInput.value = allDone ? "COMPLETED" : anyDone ? "IN_PROGRESS" : "PENDING";
+          syncPills();
+        }
+        renderSubs();
+      }
+    });
+
+    const closeModal = () => { modal.classList.add("hidden"); modal.classList.remove("flex"); };
+    document.getElementById("close-task-modal")?.addEventListener("click", closeModal);
+    document.getElementById("cancel-task-modal")?.addEventListener("click", closeModal);
+    modal?.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    window.openTaskModal = function (task = null, defaultDue = null) {
+      const isEdit = Boolean(task && task.id);
+      document.getElementById("task-modal-heading").textContent = isEdit ? "Edit Task" : "Add New Task";
+      document.getElementById("modal-save-btn").textContent = isEdit ? "Update Task" : "Save Task";
+      document.getElementById("modal-task-id").value = isEdit ? task.id : "";
+      document.getElementById("modal-task-title").value = task?.title || "";
+      document.getElementById("modal-subject-select").value = task?.subjectId || "";
+      document.getElementById("modal-task-type").value = task?.taskType || "ASSIGNMENT";
+      document.getElementById("modal-task-recurrence").value = task?.recurrence || "NONE";
+      prioInput.value = String(task?.priority || 2);
+      statusInput.value = task?.status || "PENDING";
+      syncPills();
+
+      const est = Number(task?.estimatedMinutes || 0);
+      hoursEl.value = Math.floor(est / 60);
+      minsEl.value = est % 60;
+
+      const dueEl = document.getElementById("modal-task-due");
+      if (task?.dueLocal) {
+        dueEl.value = task.dueLocal;
+      } else if (defaultDue) {
+        dueEl.value = defaultDue;
+      } else {
+        const d = new Date(Date.now() + 24 * 3600 * 1000);
+        const pad = (n) => String(n).padStart(2, "0");
+        dueEl.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T17:00`;
+      }
+
+      document.getElementById("modal-task-desc").value = task?.description || "";
+      modalSubtasks = Array.isArray(task?.subtasks) ? task.subtasks.map((s) => ({ ...s })) : [];
+      renderSubs();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (window.lucide) window.lucide.createIcons();
+    };
+  })();
+</script>

@@ -1,0 +1,25 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.sqlite3
+backend/media/
+backend/staticfiles/
+backend/.env
+backend/node_modules/
+
+# Node / Expo / React Native
+node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/.env
+*.log
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

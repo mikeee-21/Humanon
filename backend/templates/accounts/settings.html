@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <form method="post" class="neu-card space-y-5 p-6">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="rounded-2xl border border-rose-400/50 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-600 dark:text-rose-300">
+        {% for field, errs in form.errors.items %}<p>{{ errs.0 }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Appearance Theme</label>
+        <select name="theme" class="neu-input w-full px-3.5 py-2.5 text-sm">
+          <option value="light" {% if form.theme.value == 'light' %}selected{% endif %}>Light Mode</option>
+          <option value="dark" {% if form.theme.value == 'dark' %}selected{% endif %}>Dark Mode</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Timezone</label>
+        <select name="timezone" class="neu-input w-full px-3.5 py-2.5 text-sm">
+          {% for val, label in form.fields.timezone.choices %}
+            <option value="{{ val }}" {% if form.timezone.value == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    {% if user.is_student %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Reminder Lead Time</label>
+          <select name="reminder_hours" class="neu-input w-full px-3.5 py-2.5 text-sm">
+            {% for val, label in form.fields.reminder_hours.choices %}
+              <option value="{{ val }}" {% if form.reminder_hours.value|stringformat:"s" == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Default Study Minutes</label>
+          <input type="number" name="default_estimated_minutes" min="5" max="1440" value="{{ form.default_estimated_minutes.value|default:60 }}"
+            class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+      </div>
+
+      <div class="neu-inset space-y-3 p-4">
+        <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+          <input type="checkbox" name="enable_reminders" {% if form.enable_reminders.value %}checked{% endif %} class="rounded" />
+          <span>Enable automatic deadline reminders</span>
+        </label>
+        <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+          <input type="checkbox" name="browser_notifications" {% if form.browser_notifications.value %}checked{% endif %} class="rounded" />
+          <span>Enable browser push notifications</span>
+        </label>
+      </div>
+    {% else %}
+      <input type="hidden" name="reminder_hours" value="{{ user.reminder_hours }}" />
+      <input type="hidden" name="default_estimated_minutes" value="{{ user.default_estimated_minutes }}" />
+    {% endif %}
+
+    <div class="flex justify-end border-t border-slate-300/20 pt-4">
+      <button type="submit" class="neu-btn-primary px-5 py-2.5 text-sm font-bold">Save Preferences</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-5">
+  <!-- Left Identity Card -->
+  <div class="space-y-5 lg:col-span-2">
+    <div class="neu-card flex flex-col items-center space-y-4 p-6 text-center">
+      <div class="neu-inset relative flex h-28 w-28 items-center justify-center rounded-3xl p-1.5">
+        {% if user.avatar %}
+          <img src="{{ user.avatar.url }}" alt="Avatar" class="h-full w-full rounded-2xl object-cover" />
+        {% else %}
+          <div class="neu-btn-primary flex h-full w-full items-center justify-center rounded-2xl text-3xl font-extrabold">{{ user.avatar_initial }}</div>
+        {% endif %}
+        <form id="avatar-upload-form" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="upload_avatar" />
+          <label for="avatar-file-input" title="Upload profile photo"
+            class="neu-btn absolute -right-2 -bottom-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl">
+            <i data-lucide="camera" class="h-4 w-4"></i>
+          </label>
+          <input id="avatar-file-input" type="file" name="avatar" accept="image/png,image/jpeg,image/webp" class="hidden"
+            onchange="document.getElementById('avatar-upload-form').submit()" />
+        </form>
+      </div>
+
+      <div class="w-full min-w-0">
+        <h2 class="truncate text-lg font-extrabold tracking-tight">{{ user.display_name }}</h2>
+        <p class="mt-0.5 truncate text-xs text-slate-500">@{{ user.username }} &bull; {{ user.email }}</p>
+      </div>
+
+      {% if user.avatar %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_avatar" />
+          <button type="submit" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-bold text-rose-500">
+            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i><span>Remove Photo</span>
+          </button>
+        </form>
+      {% endif %}
+
+      <div class="neu-inset w-full space-y-2 p-3.5 text-left text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Account Type</span>
+          <span class="font-bold">{{ user.get_role_display }} Account</span>
+        </div>
+        {% if user.is_student %}
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500">Program / Year</span>
+            <span class="font-bold">{{ user.course|default:"—" }} {% if user.year_level %}&bull; {{ user.year_level }}{% endif %}</span>
+          </div>
+        {% endif %}
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Status</span>
+          <span class="font-bold text-emerald-500">Active</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Edit Form -->
+  <form method="post" class="space-y-5 lg:col-span-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_profile" />
+
+    {% if form.errors %}
+      <div class="rounded-2xl border border-rose-400/50 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-600 dark:text-rose-300">
+        {% for field, errs in form.errors.items %}<p>{{ errs.0 }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="neu-card space-y-4 p-6">
+      <div class="flex items-center gap-2.5 border-b border-slate-300/20 pb-3">
+        <div class="neu-icon-well flex h-9 w-9 items-center justify-center rounded-xl"><i data-lucide="user" class="h-4 w-4"></i></div>
+        <div>
+          <h3 class="text-base font-extrabold">Personal &amp; Academic Information</h3>
+          <p class="text-xs text-slate-500">Used for your profile and targeted school announcements</p>
+        </div>
+      </div>
+
+      <div class="grid gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">First Name</label>
+          <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Middle Name</label>
+          <input type="text" name="middle_name" value="{{ form.middle_name.value|default:'' }}" class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Last Name</label>
+          <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Date of Birth</label>
+          <input type="date" name="date_of_birth" value="{{ form.date_of_birth.value|date:'Y-m-d'|default:form.date_of_birth.value|default:'' }}" class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        {% if user.is_student %}
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Course / Program</label>
+            <input type="text" name="course" value="{{ form.course.value|default:'' }}" placeholder="e.g., BSIT, BSCS" class="neu-input w-full px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Year Level</label>
+            <input type="text" name="year_level" value="{{ form.year_level.value|default:'' }}" placeholder="e.g., 4th Year" class="neu-input w-full px-3.5 py-2 text-sm" />
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="neu-card space-y-4 p-6">
+      <div class="flex items-center gap-2.5 border-b border-slate-300/20 pb-3">
+        <div class="neu-icon-well flex h-9 w-9 items-center justify-center rounded-xl"><i data-lucide="lock" class="h-4 w-4"></i></div>
+        <div>
+          <h3 class="text-base font-extrabold">Account Details &amp; Password</h3>
+          <p class="text-xs text-slate-500">Leave password fields blank to keep your current password</p>
+        </div>
+      </div>
+
+      <div class="grid gap-3.5 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Username</label>
+          <input type="text" name="username" value="{{ form.username.value|default:'' }}" required class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Email Address</label>
+          <input type="email" name="email" value="{{ form.email.value|default:'' }}" required class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Current Password</label>
+          <input type="password" name="current_password" placeholder="Enter current password" class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">New Password</label>
+          <input type="password" name="new_password" placeholder="8+ chars, letter & number" class="neu-input w-full px-3.5 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-300/20 pt-4">
+        <button type="submit" class="neu-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-bold">
+          <i data-lucide="save" class="h-4 w-4"></i><span>Save Changes</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

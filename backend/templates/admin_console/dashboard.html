@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase text-slate-500">Total Users</p>
+      <p class="mt-1.5 text-2xl font-extrabold">{{ stats.total_users }}</p>
+      <p class="mt-1 text-[11px] text-slate-500">{{ stats.active_users }} active &bull; {{ stats.student_count }} student(s)</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center"><i data-lucide="users" class="h-5 w-5"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase text-slate-500">All Tasks</p>
+      <p class="mt-1.5 text-2xl font-extrabold">{{ stats.total_tasks }}</p>
+      <p class="mt-1 text-[11px] text-slate-500">{{ stats.completed_tasks }} done &bull; {{ stats.overdue_tasks }} overdue</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center"><i data-lucide="layers" class="h-5 w-5"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase text-slate-500">Total Study Time</p>
+      <p class="mt-1.5 text-2xl font-extrabold">{{ stats.total_focus_minutes }}m</p>
+      <p class="mt-1 text-[11px] text-slate-500">{{ stats.total_subjects }} subjects saved</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center"><i data-lucide="clock" class="h-5 w-5"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase text-slate-500">Support Requests</p>
+      <p class="mt-1.5 text-2xl font-extrabold">{{ stats.total_support_tickets }}</p>
+      <p class="mt-1 text-[11px] text-slate-500">{{ stats.open_support_tickets }} open &bull; {{ stats.resolved_support_tickets }} resolved</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center"><i data-lucide="life-buoy" class="h-5 w-5"></i></div>
+  </div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="neu-card p-6 lg:col-span-2">
+    <div class="flex items-center justify-between">
+      <div><h2 class="text-base font-extrabold">Last 7 Days Activity</h2><p class="text-xs text-slate-500">Study minutes and tasks added across all students</p></div>
+      <a href="{% url 'admin_console:engagement' %}" class="neu-pill px-3 py-1 text-xs font-bold">Engagement &rarr;</a>
+    </div>
+    <div class="mt-4 h-64"><canvas id="adm-activity-chart"></canvas></div>
+  </div>
+  <div class="neu-card p-6">
+    <h2 class="text-base font-extrabold">Task Status</h2>
+    <p class="text-xs text-slate-500">All student tasks by status</p>
+    <div class="mt-4 flex h-64 items-center justify-center"><canvas id="adm-tasks-chart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <div class="neu-card space-y-3 p-6">
+    <div class="flex items-center justify-between"><h2 class="text-base font-extrabold">Recent Accounts</h2><a href="{% url 'admin_console:users' %}" class="neu-pill px-3 py-1 text-xs font-bold">Manage Users &rarr;</a></div>
+    {% for u in recent_users %}
+      <div class="neu-card-sm flex items-center justify-between gap-3 p-3.5">
+        <div class="min-w-0">
+          <p class="truncate text-sm font-bold">{{ u.short_name }} <span class="text-xs font-normal text-slate-500">@{{ u.username }}</span></p>
+          <p class="truncate text-[11px] text-slate-500">{{ u.email }} &bull; {{ u.task_count }} tasks</p>
+        </div>
+        <span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">{{ u.role }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="neu-card space-y-3 p-6">
+    <div class="flex items-center justify-between"><h2 class="text-base font-extrabold">Recent Announcements</h2><a href="{% url 'admin_console:announcements' %}" class="neu-pill px-3 py-1 text-xs font-bold">Manage &rarr;</a></div>
+    {% for a in recent_announcements %}
+      <div class="neu-card-sm flex items-center justify-between gap-3 p-3.5">
+        <div class="min-w-0">
+          <p class="truncate text-sm font-bold">{{ a.title }}</p>
+          <p class="truncate text-[11px] text-slate-500">{{ a.audience_display }} &bull; {{ a.body }}</p>
+        </div>
+        <span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">{{ a.status_label }}</span>
+      </div>
+    {% empty %}
+      <div class="neu-inset p-5 text-center text-xs text-slate-500">No announcements published yet.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const weekly = {{ weekly_json|safe }};
+  const statuses = {{ task_status_json|safe }};
+  let c1, c2;
+  function draw() {
+    const dark = document.documentElement.classList.contains("dark");
+    const txt = dark ? "#cbd5e1" : "#475569";
+    if (c1) c1.destroy();
+    c1 = new Chart(document.getElementById("adm-activity-chart"), {
+      type: "bar",
+      data: {
+        labels: weekly.map((d) => d.label),
+        datasets: [
+          { label: "Study Minutes", data: weekly.map((d) => d.focus_minutes), backgroundColor: dark ? "#f8fafc" : "#111318", borderRadius: 8 },
+          { label: "Tasks Created", data: weekly.map((d) => d.tasks_created), backgroundColor: "rgba(100,116,139,0.45)", borderRadius: 8 },
+        ],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: txt } } } },
+    });
+    if (c2) c2.destroy();
+    const hasAny = statuses.reduce((a, b) => a + b, 0) > 0;
+    c2 = new Chart(document.getElementById("adm-tasks-chart"), {
+      type: "doughnut",
+      data: {
+        labels: hasAny ? ["To Do", "In Progress", "Done"] : ["No Tasks"],
+        datasets: [{ data: hasAny ? statuses : [1], backgroundColor: hasAny ? ["#64748b", "#f59e0b", "#10b981"] : ["#cbd5e1"], borderWidth: 0 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { color: txt } } } },
+    });
+  }
+  draw();
+  window.addEventListener("humanon:theme-changed", draw);
+</script>
+{% endblock %}

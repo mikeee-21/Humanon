@@ -1,0 +1,271 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <script>
+    try {
+      if ((localStorage.getItem("humanon_theme") || "light") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    } catch (e) {}
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Humanon &mdash; Study &amp; Task Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="{% static 'images/humanon_logo.png' %}" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="neu-body min-h-screen">
+  <header class="neu-header sticky top-0 z-30">
+    <div class="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <a href="{% url 'accounts:landing' %}" class="flex shrink-0 items-center gap-3">
+        <img src="{% static 'images/humanon_logo.png' %}" alt="Humanon Logo" class="h-10 w-10 object-contain drop-shadow-sm" />
+        <div>
+          <p class="text-base font-extrabold tracking-tight">Humanon</p>
+          <p class="text-[11px] font-medium text-slate-500">Study &amp; Task Planner</p>
+        </div>
+      </a>
+
+      <nav aria-label="Main sections" class="neu-inset hidden items-center gap-1.5 p-1.5 text-xs font-bold md:flex">
+        <a href="#features" data-landing-nav="features" class="neu-pill active px-3.5 py-1.5">Features</a>
+        <a href="#how-it-works" data-landing-nav="how-it-works" class="neu-pill px-3.5 py-1.5">How It Works</a>
+        <a href="#faq" data-landing-nav="faq" class="neu-pill px-3.5 py-1.5">FAQ</a>
+      </nav>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="landing-theme-btn" type="button" aria-label="Switch Theme" class="neu-btn flex h-10 w-10 items-center justify-center rounded-2xl">
+          <i data-lucide="moon" class="h-4 w-4"></i>
+        </button>
+        {% if user.is_authenticated %}
+          <a href="{% if user.is_admin_role %}{% url 'admin_console:dashboard' %}{% else %}{% url 'academics:dashboard' %}{% endif %}"
+             class="neu-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold">
+            <span>{% if user.is_admin_role %}Admin Console{% else %}Dashboard{% endif %}</span>
+            <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="neu-btn px-4 py-2.5 text-xs font-bold">Sign In</a>
+          <a href="{% url 'accounts:register' %}" class="neu-btn-primary px-4 py-2.5 text-xs font-bold">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+    <section class="grid items-center gap-10 lg:grid-cols-12">
+      <div class="space-y-6 lg:col-span-6" data-reveal="left">
+        <span class="neu-pill inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold">
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+          <span>Web + Mobile Academic Planner</span>
+        </span>
+        <h1 class="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+          Organize classes, finish tasks on time, and study with focus.
+        </h1>
+        <p class="text-sm leading-relaxed text-slate-500 sm:text-base">
+          Humanon puts your tasks, conflict-checked class schedules, cross-device focus timer, timetable calendar, deadline reminders, and live support in one calm workspace.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          {% if user.is_authenticated %}
+            <a href="{% if user.is_admin_role %}{% url 'admin_console:dashboard' %}{% else %}{% url 'academics:dashboard' %}{% endif %}"
+               class="neu-btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold">
+              <span>Open Workspace ({{ user.username }})</span>
+              <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+          {% else %}
+            <a href="{% url 'accounts:register' %}" class="neu-btn-primary inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold">
+              <span>Create Free Account</span>
+              <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </a>
+            <a href="{% url 'accounts:login' %}" class="neu-btn inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold">
+              <span>Sign In</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="lg:col-span-6" data-reveal="right">
+        <div class="neu-card neu-float space-y-4 p-5 sm:p-6">
+          <div class="neu-inset overflow-hidden rounded-2xl p-2">
+            <img src="{% static 'images/landing_hero.jpg' %}" alt="Humanon Study Planner" class="h-64 w-full rounded-xl object-cover transition-transform duration-500 hover:scale-[1.03] sm:h-80" />
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">List &amp; Board</p><p class="text-[10px] text-slate-500">Recurring &amp; checklists</p></div>
+            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">Timetable</p><p class="text-[10px] text-slate-500">Classes + deadlines</p></div>
+            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">Web &amp; Mobile</p><p class="text-[10px] text-slate-500">Always in sync</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="scroll-mt-24 space-y-6">
+      <div class="max-w-2xl space-y-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">What You Get</p>
+        <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Every study tool works together</h2>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="neu-card space-y-3 p-5">
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="check-square" class="h-4 w-4"></i></div>
+          <h3 class="text-sm font-extrabold">Tasks, Kanban &amp; Repeat</h3>
+          <p class="text-xs text-slate-500">Organize assignments, quizzes, exams, and recurring tasks with checklists, Trash restore, and CSV export.</p>
+        </div>
+        <div class="neu-card space-y-3 p-5">
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="book-open" class="h-4 w-4"></i></div>
+          <h3 class="text-sm font-extrabold">Conflict-Free Schedules</h3>
+          <p class="text-xs text-slate-500">Structured Mon–Sun weekly schedules per semester with automatic overlap checks and Calendar integration.</p>
+        </div>
+        <div class="neu-card space-y-3 p-5">
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="timer" class="h-4 w-4"></i></div>
+          <h3 class="text-sm font-extrabold">Cross-Device Focus Timer</h3>
+          <p class="text-xs text-slate-500">Study &amp; Break timer with ringtone alarm and database-saved partial sessions you can resume anywhere.</p>
+        </div>
+        <div class="neu-card space-y-3 p-5">
+          <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="bell-ring" class="h-4 w-4"></i></div>
+          <h3 class="text-sm font-extrabold">Custom Reminders &amp; Support</h3>
+          <p class="text-xs text-slate-500">Configure your reminder lead time, receive targeted school announcements, and chat with Admin support.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="scroll-mt-24 neu-card space-y-6 p-7 sm:p-9">
+      <h2 class="text-2xl font-extrabold tracking-tight">How it works</h2>
+      <div class="grid gap-5 md:grid-cols-3">
+        <div class="neu-inset space-y-2 p-5">
+          <span class="neu-pill inline-block px-2.5 py-0.5 text-[11px] font-extrabold">Step 1</span>
+          <h3 class="text-sm font-extrabold">Create your student account</h3>
+          <p class="text-xs text-slate-500">Add your course, year level, and preferred reminder window in Settings.</p>
+        </div>
+        <div class="neu-inset space-y-2 p-5">
+          <span class="neu-pill inline-block px-2.5 py-0.5 text-[11px] font-extrabold">Step 2</span>
+          <h3 class="text-sm font-extrabold">Add subjects &amp; deadlines</h3>
+          <p class="text-xs text-slate-500">Save weekly schedules and tasks—Humanon flags overlaps and ranks what to study next.</p>
+        </div>
+        <div class="neu-inset space-y-2 p-5">
+          <span class="neu-pill inline-block px-2.5 py-0.5 text-[11px] font-extrabold">Step 3</span>
+          <h3 class="text-sm font-extrabold">Stay in sync on Web &amp; Mobile</h3>
+          <p class="text-xs text-slate-500">Use the Focus Timer, review Analytics, and get push alerts on the React Native mobile companion.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="scroll-mt-24 space-y-6">
+      <div class="max-w-2xl space-y-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Common Questions</p>
+        <h2 class="text-2xl font-extrabold tracking-tight">Frequently asked questions</h2>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Can I customize when deadline reminders appear?</h3>
+          <p class="text-xs text-slate-500">Yes—open Settings anytime to pick 12h, 24h, 48h, 3 days, or 7 days before due dates, plus your timezone.</p>
+        </div>
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Do my classes show up on the Calendar?</h3>
+          <p class="text-xs text-slate-500">Yes! Both your recurring weekly class schedules and your assignment deadlines appear together on the Calendar.</p>
+        </div>
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Can I continue an unfinished Focus Timer session on another device?</h3>
+          <p class="text-xs text-slate-500">Yes. Saving early stores your remaining time in PostgreSQL so you can resume seamlessly on Web or Mobile.</p>
+        </div>
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Does Subjects prevent overlapping class schedules?</h3>
+          <p class="text-xs text-slate-500">Yes. Humanon checks day and time conflicts per semester automatically while allowing 1st and 2nd Semester schedules to differ.</p>
+        </div>
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Can I repeat recurring weekly assignments or quizzes?</h3>
+          <p class="text-xs text-slate-500">Yes. Choose Daily, Weekly, or Monthly recurrence when creating a task—completing it automatically spawns the next occurrence.</p>
+        </div>
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Can I contact Admin support with screenshots?</h3>
+          <p class="text-xs text-slate-500">Yes. Open Student Support to submit a request with a photo attachment and chat directly with the admin team.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="neu-card flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
+      <div class="flex items-center gap-3">
+        <img src="{% static 'images/humanon_logo.png' %}" alt="Humanon" class="h-9 w-9 object-contain" />
+        <div>
+          <h2 class="text-base font-extrabold">Ready to get organized?</h2>
+          <p class="text-xs text-slate-500">Sign in to your account or create a free student account in seconds.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        {% if user.is_authenticated %}
+          <a href="{% if user.is_admin_role %}{% url 'admin_console:dashboard' %}{% else %}{% url 'academics:dashboard' %}{% endif %}"
+             class="neu-btn-primary px-5 py-2.5 text-xs font-bold">
+            Open {% if user.is_admin_role %}Admin Console{% else %}Dashboard{% endif %}
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="neu-btn px-5 py-2.5 text-xs font-bold">Sign In</a>
+          <a href="{% url 'accounts:register' %}" class="neu-btn-primary px-5 py-2.5 text-xs font-bold">Create Account</a>
+        {% endif %}
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const btn = document.getElementById("landing-theme-btn");
+    const sync = () => {
+      const dark = document.documentElement.classList.contains("dark");
+      if (btn) btn.innerHTML = `<i data-lucide="${dark ? "sun" : "moon"}" class="h-4 w-4"></i>`;
+      if (window.lucide) window.lucide.createIcons();
+    };
+    sync();
+    btn?.addEventListener("click", () => {
+      const dark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("humanon_theme", dark ? "dark" : "light");
+      sync();
+    });
+
+    // Smooth scroll + active pill tracking for Features / How It Works / FAQ
+    const navLinks = Array.from(document.querySelectorAll("[data-landing-nav]"));
+    const sectionIds = ["features", "how-it-works", "faq"];
+
+    function setActiveNav(id) {
+      navLinks.forEach((link) => {
+        const isMatch = link.dataset.landingNav === id;
+        link.classList.toggle("active", isMatch);
+        if (isMatch) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    }
+
+    navLinks.forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const targetId = link.dataset.landingNav;
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+        e.preventDefault();
+        setActiveNav(targetId);
+        history.replaceState(null, "", `#${targetId}`);
+        const headerOffset = 92;
+        const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset;
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      });
+    });
+
+    function syncActiveOnScroll() {
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (nearBottom) {
+        setActiveNav("faq");
+        return;
+      }
+      let current = "features";
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 160) {
+          current = id;
+        }
+      }
+      setActiveNav(current);
+    }
+
+    window.addEventListener("scroll", syncActiveOnScroll, { passive: true });
+    if (window.location.hash) {
+      const initial = window.location.hash.replace("#", "");
+      if (sectionIds.includes(initial)) setActiveNav(initial);
+    }
+  </script>
+  <script defer src="{% static 'js/motion.js' %}?v=4"></script>
+</body>
+</html>

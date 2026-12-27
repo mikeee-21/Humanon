@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="neu-card flex flex-wrap items-center justify-between gap-3 p-4">
+  <div class="flex items-center gap-3 text-xs font-bold">
+    <label class="inline-flex cursor-pointer items-center gap-2">
+      <input id="toggle-class-events" type="checkbox" checked class="rounded" />
+      <span>Show Weekly Class Schedules</span>
+    </label>
+  </div>
+  <button type="button" onclick="window.openTaskModal()" class="neu-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+    <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>New Task</span>
+  </button>
+</div>
+
+<div class="neu-card p-5 sm:p-6">
+  <div id="calendar"></div>
+</div>
+
+{% include "partials/task_modal.html" %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let cal;
+  function loadCalendar() {
+    const showClasses = document.getElementById("toggle-class-events").checked ? "1" : "0";
+    const el = document.getElementById("calendar");
+    if (cal) cal.destroy();
+    cal = new FullCalendar.Calendar(el, {
+      initialView: "dayGridMonth",
+      height: "auto",
+      headerToolbar: {
+        left: "prev,next today",
+        center: "title",
+        right: "dayGridMonth,timeGridWeek,listWeek",
+      },
+      events: `{% url 'academics:calendar_events' %}?include_classes=${showClasses}`,
+      dateClick(info) {
+        const dt = info.dateStr.includes("T") ? info.dateStr.slice(0, 16) : `${info.dateStr}T17:00`;
+        window.openTaskModal(null, dt);
+      },
+      eventClick(info) {
+        const p = info.event.extendedProps;
+        if (p.kind === "TASK") {
+          window.openTaskModal({
+            id: p.taskId,
+            title: info.event.title,
+            subjectId: p.subjectId,
+            taskType: p.taskType,
+            priority: p.priority,
+            status: p.status,
+            recurrence: p.recurrence,
+            estimatedMinutes: p.estimatedMinutes,
+            dueLocal: p.dueLocal,
+            description: p.description,
+            subtasks: p.subtasks || [],
+          });
+        }
+      },
+    });
+    cal.render();
+  }
+  document.getElementById("toggle-class-events")?.addEventListener("change", loadCalendar);
+  loadCalendar();
+</script>
+{% endblock %}

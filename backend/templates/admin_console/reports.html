@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+{% with s=report.summary %}
+<div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-slate-500">Students</p><p class="text-2xl font-extrabold">{{ s.total_students }}</p><p class="text-[11px] text-slate-500">{{ s.active_students }} active</p></div>
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-emerald-500">Tasks Completed</p><p class="text-2xl font-extrabold">{{ s.completed_tasks }} / {{ s.total_tasks }}</p><p class="text-[11px] text-slate-500">{{ s.completion_rate }}% &bull; {{ s.overdue_tasks }} overdue</p></div>
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-indigo-500">Study Time</p><p class="text-2xl font-extrabold">{{ s.total_focus_minutes }}m</p><p class="text-[11px] text-slate-500">{{ s.total_focus_sessions }} session(s)</p></div>
+  <div class="neu-card p-4"><p class="text-[11px] font-bold uppercase text-amber-500">Support</p><p class="text-2xl font-extrabold">{{ s.open_tickets|add:s.resolved_tickets }}</p><p class="text-[11px] text-slate-500">{{ s.open_tickets }} open &bull; {{ s.resolved_tickets }} resolved</p></div>
+</div>
+{% endwith %}
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap gap-2">
+    <a href="?tab=students&range={{ range_key }}" class="neu-pill {% if tab == 'students' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Student Progress</a>
+    <a href="?tab=categories&range={{ range_key }}" class="neu-pill {% if tab == 'categories' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Task Breakdown</a>
+    <a href="?tab=support&range={{ range_key }}" class="neu-pill {% if tab == 'support' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Support Requests</a>
+    <a href="?tab=activity&range={{ range_key }}" class="neu-pill {% if tab == 'activity' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Audit Log</a>
+  </div>
+  <a href="{% url 'admin_console:reports_export_csv' %}?tab={{ tab }}&range={{ range_key }}" class="neu-btn px-3.5 py-2 text-xs font-bold">Export CSV</a>
+</div>
+
+<form method="get" class="neu-card grid gap-3 p-4 sm:grid-cols-12">
+  <input type="hidden" name="tab" value="{{ tab }}" />
+  <input type="search" name="q" value="{{ q }}" placeholder="Filter records..." class="neu-input px-3.5 py-2 text-sm sm:col-span-7" />
+  <select name="range" onchange="this.form.submit()" class="neu-input px-3 py-2 text-sm sm:col-span-4">
+    <option value="all" {% if range_key == 'all' %}selected{% endif %}>All Time</option>
+    <option value="7d" {% if range_key == '7d' %}selected{% endif %}>Last 7 Days</option>
+    <option value="30d" {% if range_key == '30d' %}selected{% endif %}>Last 30 Days</option>
+  </select>
+  <a href="{% url 'admin_console:reports' %}?tab={{ tab }}" class="neu-btn flex items-center justify-center px-3 py-2 text-xs font-bold sm:col-span-1">Clear</a>
+</form>
+
+<div class="neu-card overflow-x-auto p-5">
+  {% if tab == 'students' %}
+    <table class="w-full min-w-[740px] text-left text-xs">
+      <thead><tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase text-slate-500"><th class="p-3">Student</th><th class="p-3">Course / Year</th><th class="p-3">Progress</th><th class="p-3">Overdue</th><th class="p-3">On-Time %</th><th class="p-3">Study Time</th><th class="p-3">Status</th></tr></thead>
+      <tbody class="divide-y divide-slate-300/15">
+        {% for r in report.student_progress %}
+          <tr>
+            <td class="p-3"><p class="font-extrabold">{{ r.name }}</p><p class="text-[11px] text-slate-500">@{{ r.username }}</p></td>
+            <td class="p-3 text-slate-500">{{ r.course|default:"—" }} {{ r.year_level }}</td>
+            <td class="p-3 font-bold">{{ r.completed_tasks }}/{{ r.total_tasks }} ({{ r.completion_rate }}%)</td>
+            <td class="p-3">{{ r.overdue_tasks }}</td>
+            <td class="p-3">{% if r.on_time_rate is not None %}{{ r.on_time_rate }}%{% else %}&mdash;{% endif %}</td>
+            <td class="p-3 font-bold">{{ r.focus_minutes }}m</td>
+            <td class="p-3">{% if r.is_active %}ACTIVE{% else %}DEACTIVATED{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="7" class="p-6 text-center text-slate-500">No students found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  {% elif tab == 'categories' %}
+    <table class="w-full min-w-[600px] text-left text-xs">
+      <thead><tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase text-slate-500"><th class="p-3">Category</th><th class="p-3">Total</th><th class="p-3">Pending</th><th class="p-3">In Progress</th><th class="p-3">Completed</th><th class="p-3">Overdue</th><th class="p-3">Completion</th></tr></thead>
+      <tbody class="divide-y divide-slate-300/15">
+        {% for r in report.task_by_category %}
+          <tr><td class="p-3 font-extrabold">{{ r.category }}</td><td class="p-3">{{ r.total }}</td><td class="p-3">{{ r.pending }}</td><td class="p-3">{{ r.in_progress }}</td><td class="p-3 font-bold text-emerald-500">{{ r.completed }}</td><td class="p-3">{{ r.overdue }}</td><td class="p-3 font-bold">{{ r.completion_rate }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% elif tab == 'support' %}
+    <table class="w-full min-w-[680px] text-left text-xs">
+      <thead><tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase text-slate-500"><th class="p-3">ID</th><th class="p-3">Student</th><th class="p-3">Subject</th><th class="p-3">Replies</th><th class="p-3">Status</th><th class="p-3">Resolution</th></tr></thead>
+      <tbody class="divide-y divide-slate-300/15">
+        {% for t in report.support_tickets %}
+          <tr><td class="p-3 font-bold">#{{ t.id }}</td><td class="p-3">@{{ t.student.username }}</td><td class="p-3 font-bold">{{ t.subject }}</td><td class="p-3">{{ t.reply_count }}</td><td class="p-3">{{ t.status }}</td><td class="p-3 text-slate-500">{{ t.resolution|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="6" class="p-6 text-center text-slate-500">No support requests found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <table class="w-full min-w-[680px] text-left text-xs">
+      <thead><tr class="border-b border-slate-300/20 text-[10px] font-bold uppercase text-slate-500"><th class="p-3">Date</th><th class="p-3">Admin</th><th class="p-3">Target</th><th class="p-3">Action</th><th class="p-3">Change</th><th class="p-3">Reason</th></tr></thead>
+      <tbody class="divide-y divide-slate-300/15">
+        {% for l in report.activity_logs %}
+          <tr><td class="p-3 text-slate-500">{{ l.created_at|date:"M d, Y g:i A" }}</td><td class="p-3 font-bold">{{ l.actor_username }}</td><td class="p-3">{{ l.target_username }}</td><td class="p-3">{{ l.action }}</td><td class="p-3">{{ l.previous_value }} &rarr; {{ l.new_value }}</td><td class="p-3 text-slate-500">{{ l.reason|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="6" class="p-6 text-center text-slate-500">No audit logs found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}

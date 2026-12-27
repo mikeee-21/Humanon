@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- KPI Strip -->
+<div class="grid gap-3.5 sm:grid-cols-3">
+  <div class="neu-card flex items-center justify-between p-4">
+    <div><p class="text-[11px] font-bold uppercase text-slate-500">Total Requests</p><p class="mt-0.5 text-2xl font-extrabold">{{ total_count }}</p></div>
+    <div class="neu-icon-well flex h-9 w-9 items-center justify-center"><i data-lucide="life-buoy" class="h-4 w-4"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-4">
+    <div><p class="text-[11px] font-bold uppercase text-amber-500">Open</p><p class="mt-0.5 text-2xl font-extrabold">{{ open_count }}</p></div>
+    <div class="neu-icon-well flex h-9 w-9 items-center justify-center text-amber-500"><i data-lucide="clock" class="h-4 w-4"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-4">
+    <div><p class="text-[11px] font-bold uppercase text-emerald-500">Resolved</p><p class="mt-0.5 text-2xl font-extrabold">{{ resolved_count }}</p></div>
+    <div class="neu-icon-well flex h-9 w-9 items-center justify-center text-emerald-500"><i data-lucide="check-circle-2" class="h-4 w-4"></i></div>
+  </div>
+</div>
+
+<div class="grid items-start gap-5 lg:grid-cols-5">
+  <!-- New Request Form -->
+  <form method="post" action="{% url 'support:create_ticket' %}" enctype="multipart/form-data" class="neu-card space-y-3.5 p-5 lg:col-span-2">
+    {% csrf_token %}
+    <div class="border-b border-slate-300/20 pb-3">
+      <h2 class="text-base font-extrabold">Send a Support Request</h2>
+      <p class="text-xs text-slate-500">Report a bug, ask a question, or send feedback</p>
+    </div>
+
+    <div class="neu-inset space-y-2 p-3">
+      <p class="text-[10px] font-bold uppercase text-slate-500">Quick Topic</p>
+      <div class="flex flex-wrap gap-1.5">
+        {% for topic in topics %}
+          <button type="button" onclick="document.getElementById('sup-subject').value='{{ topic }}'" class="neu-pill px-2.5 py-1 text-[11px] font-bold">{{ topic }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <label for="sup-subject" class="mb-1 block text-xs font-bold uppercase text-slate-500">Subject</label>
+      <input id="sup-subject" name="subject" required maxlength="120" class="neu-input w-full px-3.5 py-2 text-sm" />
+    </div>
+    <div>
+      <label for="sup-desc" class="mb-1 block text-xs font-bold uppercase text-slate-500">What happened?</label>
+      <textarea id="sup-desc" name="description" rows="4" required maxlength="2000" placeholder="Describe the issue clearly..." class="neu-input w-full px-3.5 py-2 text-sm"></textarea>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Screenshot / Photo (Optional)</label>
+      <input type="file" name="attachment" accept="image/png,image/jpeg,image/webp" class="neu-input w-full px-3 py-2 text-xs" />
+    </div>
+    <button type="submit" class="neu-btn-primary flex w-full items-center justify-center gap-2 py-2.5 text-sm font-bold">
+      <i data-lucide="send" class="h-4 w-4"></i><span>Send Request</span>
+    </button>
+  </form>
+
+  <!-- My Requests + Active Thread -->
+  <div class="space-y-4 lg:col-span-3">
+    <section class="neu-card space-y-3.5 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/20 pb-3">
+        <h2 class="text-base font-extrabold">My Requests</h2>
+        <div class="flex gap-1.5">
+          <a href="?status=ALL" class="neu-pill {% if status_filter == 'ALL' %}active{% endif %} px-3 py-1 text-xs font-bold">All ({{ total_count }})</a>
+          <a href="?status=OPEN" class="neu-pill {% if status_filter == 'OPEN' %}active{% endif %} px-3 py-1 text-xs font-bold">Open ({{ open_count }})</a>
+          <a href="?status=RESOLVED" class="neu-pill {% if status_filter == 'RESOLVED' %}active{% endif %} px-3 py-1 text-xs font-bold">Resolved ({{ resolved_count }})</a>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        {% for t in tickets %}
+          <a href="?status={{ status_filter }}&ticket={{ t.id }}"
+             class="neu-card-sm relative flex items-center justify-between gap-3 overflow-hidden px-4 py-3 pl-5 {% if active_ticket and active_ticket.id == t.id %}ring-2 ring-slate-500/40{% endif %}">
+            <div class="absolute inset-y-2 left-2 w-1 rounded-full" style="background:{% if t.status == 'RESOLVED' %}#10b981{% else %}#f59e0b{% endif %}"></div>
+            {% if t.has_unread_admin_reply %}<span class="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-rose-500"></span>{% endif %}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <p class="truncate text-sm font-extrabold">{{ t.subject }}</p>
+                <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">#{{ t.id }}</span>
+              </div>
+              <p class="truncate text-xs text-slate-500">{{ t.description }}</p>
+            </div>
+            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {% if t.status == 'RESOLVED' %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400{% else %}bg-amber-500/15 text-amber-700 dark:text-amber-300{% endif %}">
+              {{ t.status }}
+            </span>
+          </a>
+        {% empty %}
+          <p class="py-4 text-center text-xs text-slate-500">No support requests yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if active_ticket %}
+      <section class="neu-card space-y-4 p-5">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-300/20 pb-3">
+          <div>
+            <h3 class="text-base font-extrabold">#{{ active_ticket.id }} {{ active_ticket.subject }}</h3>
+            <p class="text-[11px] text-slate-500">Submitted {{ active_ticket.created_at|date:"M d, Y g:i A" }}</p>
+          </div>
+          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {% if active_ticket.status == 'RESOLVED' %}bg-emerald-500/15 text-emerald-600{% else %}bg-amber-500/15 text-amber-700{% endif %}">
+            {{ active_ticket.status }}
+          </span>
+        </div>
+
+        <div class="neu-inset space-y-2 p-3.5 text-xs">
+          <p class="whitespace-pre-wrap">{{ active_ticket.description }}</p>
+          {% if active_ticket.attachment %}
+            <a href="{{ active_ticket.attachment.url }}" target="_blank"><img src="{{ active_ticket.attachment.url }}" alt="Attachment" class="max-h-40 rounded-xl" /></a>
+          {% endif %}
+        </div>
+
+        <div class="space-y-2.5">
+          {% for m in active_ticket.messages.all %}
+            <div class="neu-inset space-y-1.5 p-3 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold">{{ m.sender.short_name }} <span class="neu-pill ml-1 px-2 py-0.5 text-[9px]">{{ m.sender_role }}</span></span>
+                <span class="text-[10px] text-slate-400">{{ m.created_at|date:"M d, g:i A" }}</span>
+              </div>
+              <p class="whitespace-pre-wrap">{{ m.body }}</p>
+              {% if m.attachment %}
+                <a href="{{ m.attachment.url }}" target="_blank"><img src="{{ m.attachment.url }}" alt="Reply image" class="max-h-40 rounded-xl" /></a>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if active_ticket.status == 'RESOLVED' %}
+          <div class="neu-inset p-3 text-xs">
+            <p class="font-extrabold text-emerald-600 dark:text-emerald-400">Resolved &bull; {{ active_ticket.resolved_at|date:"M d, Y g:i A" }}</p>
+            {% if active_ticket.resolution %}<p class="mt-1">{{ active_ticket.resolution }}</p>{% endif %}
+          </div>
+        {% else %}
+          <form method="post" action="{% url 'support:reply_ticket' active_ticket.id %}" enctype="multipart/form-data" class="space-y-2 border-t border-slate-300/20 pt-3">
+            {% csrf_token %}
+            <div class="flex gap-2">
+              <input type="text" name="body" placeholder="Write a reply..." class="neu-input flex-1 px-3.5 py-2 text-xs" />
+              <input type="file" name="attachment" accept="image/png,image/jpeg,image/webp" class="neu-input w-36 px-2 py-1.5 text-[11px]" />
+              <button type="submit" class="neu-btn-primary px-4 py-2 text-xs font-bold">Send</button>
+            </div>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

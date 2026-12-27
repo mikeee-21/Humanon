@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Humanon",
+    "slug": "humanon",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.humanon.app"
+    },
+    "android": {
+      "package": "com.humanon.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#eef0f4"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-image-picker",
+      "expo-asset"
+    ]
+  }
+}

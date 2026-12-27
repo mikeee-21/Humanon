@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{% with t=analytics.totals %}
+<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">On-Time Rate</p>
+      <p class="mt-1.5 text-3xl font-extrabold">{% if t.on_time_rate is not None %}{{ t.on_time_rate }}%{% else %}&mdash;{% endif %}</p>
+      <p class="mt-0.5 text-[11px] text-slate-500">{{ t.on_time_count }} of {{ t.completed_tasks }} on time</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center text-emerald-500"><i data-lucide="check-circle-2" class="h-5 w-5"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Finished Tasks</p>
+      <p class="mt-1.5 text-3xl font-extrabold">{{ t.completion_rate }}%</p>
+      <p class="mt-0.5 text-[11px] text-slate-500">{{ t.completed_tasks }} of {{ t.total_tasks }} tasks</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center"><i data-lucide="layers" class="h-5 w-5"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Study Time</p>
+      <p class="mt-1.5 text-3xl font-extrabold">{{ t.total_focus_hours }}h</p>
+      <p class="mt-0.5 text-[11px] text-slate-500">{{ t.total_focus_minutes }} mins saved</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center"><i data-lucide="timer" class="h-5 w-5"></i></div>
+  </div>
+  <div class="neu-card flex items-center justify-between p-5">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-wider text-amber-500">Study Streak</p>
+      <p class="mt-1.5 text-3xl font-extrabold">{{ t.streak_days }} days</p>
+      <p class="mt-0.5 text-[11px] text-slate-500">Consecutive active days</p>
+    </div>
+    <div class="neu-icon-well flex h-11 w-11 items-center justify-center text-amber-500"><i data-lucide="flame" class="h-5 w-5"></i></div>
+  </div>
+</div>
+{% endwith %}
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="neu-card p-6 lg:col-span-2">
+    <h2 class="text-base font-extrabold">Last 7 Days</h2>
+    <p class="text-xs text-slate-500">Tasks completed and study minutes per day</p>
+    <div class="mt-4 h-64"><canvas id="weekly-chart"></canvas></div>
+  </div>
+  <div class="neu-card p-6">
+    <h2 class="text-base font-extrabold">Tasks by Subject</h2>
+    <p class="text-xs text-slate-500">Distribution across your enrolled classes</p>
+    <div class="mt-4 flex h-64 items-center justify-center"><canvas id="subject-chart"></canvas></div>
+  </div>
+</div>
+
+<div class="neu-card p-6">
+  <h2 class="text-base font-extrabold">Subject Summary</h2>
+  <p class="text-xs text-slate-500">Planned time vs. actual Focus Timer time</p>
+  <div class="mt-4 space-y-3">
+    {% for row in analytics.by_subject %}
+      <div class="neu-card-sm space-y-2 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="h-3.5 w-3.5 rounded-full" style="background:{{ row.color }}"></span>
+            <span class="text-sm font-bold">{{ row.name }}</span>
+          </div>
+          <span class="text-xs font-semibold text-slate-500">
+            {{ row.completed }}/{{ row.total }} done ({{ row.pct }}%) &bull; Planned {{ row.estimated_minutes }}m vs. Studied {{ row.actual_minutes }}m
+          </span>
+        </div>
+        <div class="neu-inset h-2 w-full overflow-hidden">
+          <div class="neu-progress-fill h-full rounded-full" style="width:{{ row.pct }}%"></div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="neu-inset p-6 text-center text-xs text-slate-500">Add tasks and finish Focus Timer sessions to view subject stats.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const weeklyData = {{ weekly_json|safe }};
+  const subjectData = {{ by_subject_json|safe }};
+  let c1, c2;
+
+  function drawCharts() {
+    const isDark = document.documentElement.classList.contains("dark");
+    const textColor = isDark ? "#cbd5e1" : "#4b5262";
+    const accent = isDark ? "#f8fafc" : "#111318";
+    if (c1) c1.destroy();
+    c1 = new Chart(document.getElementById("weekly-chart"), {
+      type: "bar",
+      data: {
+        labels: weeklyData.map((d) => d.label),
+        datasets: [
+          { label: "Tasks Done", data: weeklyData.map((d) => d.completed), backgroundColor: accent, borderRadius: 8, yAxisID: "y" },
+          { label: "Study Minutes", data: weeklyData.map((d) => d.focus_minutes), backgroundColor: "#10b981", borderRadius: 8, yAxisID: "y1" },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: textColor } } },
+        scales: {
+          x: { ticks: { color: textColor }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor } },
+          y1: { beginAtZero: true, position: "right", ticks: { color: textColor }, grid: { display: false } },
+        },
+      },
+    });
+
+    if (c2) c2.destroy();
+    const rows = subjectData.length ? subjectData : [{ name: "No Tasks Yet", total: 1, color: "#94a3b8" }];
+    c2 = new Chart(document.getElementById("subject-chart"), {
+      type: "doughnut",
+      data: {
+        labels: rows.map((r) => r.name),
+        datasets: [{ data: rows.map((r) => r.total || 1), backgroundColor: rows.map((r) => r.color), borderWidth: 0 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "65%", plugins: { legend: { position: "bottom", labels: { color: textColor } } } },
+    });
+  }
+  drawCharts();
+  window.addEventListener("humanon:theme-changed", drawCharts);
+</script>
+{% endblock %}

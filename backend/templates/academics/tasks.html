@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- Quick Filter Pills + Export + New Task -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="?quick=ALL&view={{ view_mode }}" class="neu-pill {% if quick == 'ALL' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">All ({{ counts.ALL }})</a>
+    <a href="?quick=TODAY&view={{ view_mode }}" class="neu-pill {% if quick == 'TODAY' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Due Today ({{ counts.TODAY }})</a>
+    <a href="?quick=WEEK&view={{ view_mode }}" class="neu-pill {% if quick == 'WEEK' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">This Week ({{ counts.WEEK }})</a>
+    <a href="?quick=OVERDUE&view={{ view_mode }}" class="neu-pill {% if quick == 'OVERDUE' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Overdue ({{ counts.OVERDUE }})</a>
+    <a href="?quick=COMPLETED&view={{ view_mode }}" class="neu-pill {% if quick == 'COMPLETED' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Completed ({{ counts.COMPLETED }})</a>
+    <a href="?quick=TRASH&view={{ view_mode }}" class="neu-pill {% if quick == 'TRASH' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Trash ({{ counts.TRASH }})</a>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <a href="{% url 'academics:tasks_export_csv' %}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+      <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Export CSV</span>
+    </a>
+    <button type="button" onclick="window.openTaskModal()" class="neu-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold">
+      <i data-lucide="plus" class="h-4 w-4"></i><span>New Task</span>
+    </button>
+  </div>
+</div>
+
+<!-- View Switcher -->
+{% if quick != 'TRASH' %}
+<div class="flex items-center justify-end gap-2">
+  <a href="?quick={{ quick }}&view=LIST&q={{ q }}&subject_id={{ subject_id }}&priority={{ priority }}&status={{ status_filter }}&sort={{ sort }}"
+     title="List View" class="neu-pill {% if view_mode == 'LIST' %}active{% endif %} flex h-9 w-9 items-center justify-center">
+    <i data-lucide="list" class="h-4 w-4"></i>
+  </a>
+  <a href="?quick={{ quick }}&view=KANBAN&q={{ q }}&subject_id={{ subject_id }}&priority={{ priority }}&status={{ status_filter }}&sort={{ sort }}"
+     title="Board View" class="neu-pill {% if view_mode == 'KANBAN' %}active{% endif %} flex h-9 w-9 items-center justify-center">
+    <i data-lucide="columns-3" class="h-4 w-4"></i>
+  </a>
+</div>
+{% endif %}
+
+<!-- Search & Filters -->
+<form method="get" class="neu-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
+  <input type="hidden" name="quick" value="{{ quick }}" />
+  <input type="hidden" name="view" value="{{ view_mode }}" />
+  <input type="text" name="q" value="{{ q }}" placeholder="Search your tasks..." class="neu-input px-3.5 py-2 text-sm lg:col-span-3" />
+  <select name="subject_id" class="neu-input px-3 py-2 text-sm lg:col-span-2" onchange="this.form.submit()">
+    <option value="">All Subjects</option>
+    {% for s in all_subjects %}
+      <option value="{{ s.id }}" {% if subject_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="priority" class="neu-input px-3 py-2 text-sm lg:col-span-2" onchange="this.form.submit()">
+    <option value="">All Priorities</option>
+    <option value="3" {% if priority == '3' %}selected{% endif %}>High Priority</option>
+    <option value="2" {% if priority == '2' %}selected{% endif %}>Medium Priority</option>
+    <option value="1" {% if priority == '1' %}selected{% endif %}>Low Priority</option>
+  </select>
+  <select name="status" class="neu-input px-3 py-2 text-sm lg:col-span-2" onchange="this.form.submit()">
+    <option value="">All Statuses</option>
+    <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>To Do</option>
+    <option value="IN_PROGRESS" {% if status_filter == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+    <option value="COMPLETED" {% if status_filter == 'COMPLETED' %}selected{% endif %}>Done</option>
+    <option value="OVERDUE" {% if status_filter == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+  </select>
+  <select name="sort" class="neu-input px-3 py-2 text-sm lg:col-span-2" onchange="this.form.submit()">
+    <option value="due_date" {% if sort == 'due_date' %}selected{% endif %}>Sort by Due Date</option>
+    <option value="-priority" {% if sort == '-priority' %}selected{% endif %}>Highest Priority</option>
+    <option value="priority" {% if sort == 'priority' %}selected{% endif %}>Lowest Priority</option>
+  </select>
+  <a href="{% url 'academics:tasks' %}" class="neu-btn flex items-center justify-center px-3 py-2 text-xs font-bold lg:col-span-1">Clear</a>
+</form>
+
+{% if quick == 'TRASH' %}
+  <!-- Trash View -->
+  <div class="space-y-3">
+    {% for t in tasks %}
+      <div class="neu-card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold opacity-80">{{ t.title }}</span>
+            {% if t.subject %}<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style="background:{{ t.subject.color }}">{{ t.subject.name }}</span>{% endif %}
+            <span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">TRASH</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Was due {{ t.due_date|date:"M d, Y g:i A" }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <form method="post" action="{% url 'academics:task_restore' t.id %}">{% csrf_token %}
+            <button type="submit" class="neu-btn px-3.5 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">Restore</button>
+          </form>
+          <form method="post" action="{% url 'academics:task_delete' t.id %}" onsubmit="return confirm('Permanently delete this task?')">{% csrf_token %}
+            <input type="hidden" name="force" value="true" />
+            <button type="submit" class="neu-btn px-3.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">Delete Forever</button>
+          </form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="neu-card p-10 text-center text-sm text-slate-500">Trash is empty.</div>
+    {% endfor %}
+  </div>
+{% elif view_mode == 'KANBAN' %}
+  <!-- Kanban Board View -->
+  <div id="kanban-board" class="grid gap-5 lg:grid-cols-3">
+    {% for col in kanban_columns %}
+      <div class="neu-card flex flex-col gap-3.5 p-4" data-kanban-col="{{ col.status }}">
+        <div class="flex items-center justify-between border-b border-slate-300/20 px-1 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="h-2.5 w-2.5 rounded-full {{ col.dot }}"></span>
+            <h3 class="text-sm font-extrabold tracking-tight">{{ col.label }}</h3>
+          </div>
+          <span class="neu-inset px-2.5 py-0.5 text-[11px] font-extrabold">{{ col.tasks|length }}</span>
+        </div>
+        <div class="min-h-[170px] space-y-3">
+          {% for t in col.tasks %}
+            <div draggable="true" data-drag-task="{{ t.id }}" class="neu-card-sm relative cursor-grab overflow-hidden p-4 pt-4 active:cursor-grabbing">
+              <div class="absolute inset-x-0 top-0 h-1" style="background:{% if t.subject %}{{ t.subject.color }}{% elif t.is_overdue %}#ef4444{% else %}#64748b{% endif %}"></div>
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm font-extrabold">{{ t.title }}</p>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold
+                  {% if t.priority == 3 %}bg-rose-500/15 text-rose-600 dark:text-rose-400
+                  {% elif t.priority == 2 %}bg-amber-500/15 text-amber-700 dark:text-amber-300
+                  {% else %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400{% endif %}">{{ t.get_priority_display }}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                {% if t.subject %}<span class="rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style="background:{{ t.subject.color }}">{{ t.subject.name }}</span>{% endif %}
+                <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">{{ t.get_task_type_display }}</span>
+                {% if t.recurrence != 'NONE' %}<span class="neu-pill px-2 py-0.5 text-[10px] font-bold">{{ t.get_recurrence_display }}</span>{% endif %}
+              </div>
+              <p class="mt-2.5 text-[11px] {% if t.is_overdue %}font-semibold text-rose-500{% else %}text-slate-500{% endif %}">
+                Due {{ t.due_date|date:"M d, g:i A" }}
+              </p>
+              <div class="mt-3 flex items-center justify-end gap-1.5 border-t border-slate-300/20 pt-2">
+                <button type="button" class="neu-btn flex h-7 w-7 items-center justify-center rounded-lg"
+                  onclick='openEditTaskFromBtn(this)'
+                  data-id="{{ t.id }}" data-title="{{ t.title }}" data-subject="{{ t.subject_id|default:'' }}"
+                  data-type="{{ t.task_type }}" data-priority="{{ t.priority }}" data-status="{{ t.status }}"
+                  data-recurrence="{{ t.recurrence }}" data-est="{{ t.estimated_minutes }}"
+                  data-due="{{ t.due_date|date:'Y-m-d\TH:i' }}" data-desc="{{ t.description }}">
+                  <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                </button>
+                <form method="post" action="{% url 'academics:task_delete' t.id %}">{% csrf_token %}
+                  <button type="submit" class="neu-btn flex h-7 w-7 items-center justify-center rounded-lg text-rose-500"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+                </form>
+              </div>
+            </div>
+          {% empty %}
+            <div class="neu-inset flex min-h-[140px] items-center justify-center p-6 text-xs text-slate-400">Drop a task here</div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <!-- List View -->
+  <div class="space-y-3.5">
+    {% for t in tasks %}
+      <div class="neu-card relative overflow-hidden p-5 pl-6">
+        <div class="absolute inset-y-3 left-2 w-1 rounded-full" style="background:{% if t.subject %}{{ t.subject.color }}{% elif t.is_overdue %}#ef4444{% elif t.status == 'COMPLETED' %}#10b981{% else %}#64748b{% endif %}"></div>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="flex min-w-0 flex-1 items-start gap-3.5">
+            <form method="post" action="{% url 'academics:task_toggle' t.id %}">{% csrf_token %}
+              <button type="submit" class="{% if t.status == 'COMPLETED' %}neu-btn-primary{% else %}neu-inset{% endif %} mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg">
+                {% if t.status == 'COMPLETED' %}<i data-lucide="check" class="h-3.5 w-3.5"></i>{% endif %}
+              </button>
+            </form>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-base font-extrabold {% if t.status == 'COMPLETED' %}line-through opacity-50{% endif %}">{{ t.title }}</span>
+                {% if t.subject %}<span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style="background:{{ t.subject.color }}">{{ t.subject.name }}</span>{% endif %}
+                {% if t.is_overdue %}
+                  <span class="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">Overdue</span>
+                {% else %}
+                  <span class="neu-pill px-2.5 py-0.5 text-[11px] font-bold">{{ t.get_status_display }}</span>
+                {% endif %}
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold
+                  {% if t.priority == 3 %}bg-rose-500/15 text-rose-600 dark:text-rose-400
+                  {% elif t.priority == 2 %}bg-amber-500/15 text-amber-700 dark:text-amber-300
+                  {% else %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400{% endif %}">
+                  <span class="h-2 w-2 rounded-full {% if t.priority == 3 %}bg-rose-500{% elif t.priority == 2 %}bg-amber-500{% else %}bg-emerald-500{% endif %}"></span>
+                  {{ t.get_priority_display }}
+                </span>
+                {% if t.recurrence != 'NONE' %}<span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">Repeats {{ t.get_recurrence_display }}</span>{% endif %}
+              </div>
+              <div class="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold {% if t.is_overdue %}text-rose-500{% else %}text-slate-500{% endif %}">
+                <span class="neu-inset px-2.5 py-1">{{ t.get_task_type_display }}</span>
+                <span class="neu-inset px-2.5 py-1">Due {{ t.due_date|date:"M d, Y g:i A" }}</span>
+                {% if t.estimated_minutes %}<span class="neu-inset px-2.5 py-1">Est. {{ t.estimated_minutes }}m</span>{% endif %}
+              </div>
+              {% if t.description %}<p class="mt-2 text-xs text-slate-500">{{ t.description }}</p>{% endif %}
+
+              {% if t.subtasks %}
+                <div class="neu-inset mt-3 space-y-2 p-3">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span>Steps ({{ t.subtasks_done }}/{{ t.subtasks_total }})</span>
+                  </div>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    {% for sub in t.subtasks %}
+                      <label class="neu-card-sm flex cursor-pointer items-center gap-2 px-3 py-2 text-xs">
+                        <input type="checkbox" {% if sub.done %}checked{% endif %} class="rounded"
+                          onchange="toggleSubtask({{ t.id }}, {{ forloop.counter0 }}, this.checked)" />
+                        <span class="{% if sub.done %}line-through opacity-50{% endif %}">{{ sub.title }}</span>
+                      </label>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <form method="post" action="{% url 'academics:task_status' t.id %}">{% csrf_token %}
+              <select name="status" onchange="this.form.submit()" class="neu-input px-3 py-2 text-xs font-semibold">
+                <option value="PENDING" {% if t.status == 'PENDING' %}selected{% endif %}>To Do</option>
+                <option value="IN_PROGRESS" {% if t.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                <option value="COMPLETED" {% if t.status == 'COMPLETED' %}selected{% endif %}>Done</option>
+              </select>
+            </form>
+            <button type="button" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
+              onclick="openEditTaskFromBtn(this)"
+              data-id="{{ t.id }}" data-title="{{ t.title }}" data-subject="{{ t.subject_id|default:'' }}"
+              data-type="{{ t.task_type }}" data-priority="{{ t.priority }}" data-status="{{ t.status }}"
+              data-recurrence="{{ t.recurrence }}" data-est="{{ t.estimated_minutes }}"
+              data-due="{{ t.due_date|date:'Y-m-d\TH:i' }}" data-desc="{{ t.description }}">
+              <i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Edit</span>
+            </button>
+            <form method="post" action="{% url 'academics:task_delete' t.id %}">{% csrf_token %}
+              <button type="submit" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">
+                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i><span>Trash</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="neu-card p-10 text-center">
+        <p class="text-sm font-bold">No tasks match your filters.</p>
+        <p class="mt-1 text-xs text-slate-500">Click "+ New Task" above or adjust your filters.</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-between pt-2 text-xs font-bold">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&quick={{ quick }}&view={{ view_mode }}" class="neu-btn px-4 py-2">Previous</a>
+      {% else %}<span></span>{% endif %}
+      <span class="text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&quick={{ quick }}&view={{ view_mode }}" class="neu-btn px-4 py-2">Next</a>
+      {% else %}<span></span>{% endif %}
+    </div>
+  {% endif %}
+{% endif %}
+
+{% include "partials/task_modal.html" %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const TASK_SUBTASKS = {
+    {% for t in tasks %}"{{ t.id }}": {{ t.subtasks|safe|default:"[]" }},{% endfor %}
+  };
+
+  function openEditTaskFromBtn(btn) {
+    const d = btn.dataset;
+    window.openTaskModal({
+      id: d.id,
+      title: d.title,
+      subjectId: d.subject,
+      taskType: d.type,
+      priority: Number(d.priority),
+      status: d.status,
+      recurrence: d.recurrence,
+      estimatedMinutes: Number(d.est || 0),
+      dueLocal: d.due,
+      description: d.desc,
+      subtasks: TASK_SUBTASKS[d.id] || [],
+    });
+  }
+
+  async function toggleSubtask(taskId, index, done) {
+    await fetch(`/tasks/${taskId}/subtask/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": window.humanonCsrf() },
+      body: JSON.stringify({ index, done }),
+    });
+    window.location.reload();
+  }
+
+  // Kanban drag & drop
+  const board = document.getElementById("kanban-board");
+  if (board) {
+    let draggedId = null;
+    board.addEventListener("dragstart", (e) => {
+      const card = e.target.closest("[data-drag-task]");
+      if (card) { draggedId = card.dataset.dragTask; card.classList.add("opacity-50"); }
+    });
+    board.addEventListener("dragend", (e) => {
+      const card = e.target.closest("[data-drag-task]");
+      if (card) card.classList.remove("opacity-50");
+    });
+    board.addEventListener("dragover", (e) => {
+      if (e.target.closest("[data-kanban-col]")) e.preventDefault();
+    });
+    board.addEventListener("drop", async (e) => {
+      const col = e.target.closest("[data-kanban-col]");
+      if (!col || !draggedId) return;
+      e.preventDefault();
+      await fetch(`/tasks/${draggedId}/status/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": window.humanonCsrf() },
+        body: JSON.stringify({ status: col.dataset.kanbanCol }),
+      });
+      window.location.reload();
+    });
+  }
+</script>
+{% endblock %}

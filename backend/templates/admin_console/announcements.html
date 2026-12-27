@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-5">
+  <!-- Create / Edit Announcement -->
+  <form method="post" action="{% url 'admin_console:announcement_save' %}" class="neu-card space-y-4 p-6 lg:col-span-2">
+    {% csrf_token %}
+    <input type="hidden" name="announcement_id" value="{{ editing_ann.id|default:'' }}" />
+    <div class="flex items-center justify-between border-b border-slate-300/20 pb-3">
+      <div>
+        <h2 class="text-base font-extrabold">{% if editing_ann %}Edit Announcement{% else %}Post New Announcement{% endif %}</h2>
+        <p class="text-xs text-slate-500">Broadcast to all students or target by Course / Year Level</p>
+      </div>
+      {% if editing_ann %}<a href="{% url 'admin_console:announcements' %}" class="text-xs font-bold underline">Cancel Edit</a>{% endif %}
+    </div>
+
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Title</label>
+      <input type="text" name="title" required maxlength="160" value="{{ editing_ann.title|default:'' }}" class="neu-input w-full px-3.5 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Priority Level</label>
+      <select name="level" class="neu-input w-full px-3 py-2 text-sm font-bold">
+        <option value="INFO" {% if editing_ann.level == 'INFO' %}selected{% endif %}>Info</option>
+        <option value="WARNING" {% if editing_ann.level == 'WARNING' %}selected{% endif %}>Warning</option>
+        <option value="URGENT" {% if editing_ann.level == 'URGENT' %}selected{% endif %}>Urgent</option>
+      </select>
+    </div>
+
+    <!-- Audience Targeting -->
+    <div class="neu-inset grid grid-cols-2 gap-3 p-3.5">
+      <div>
+        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Course (Optional)</label>
+        <input type="text" name="target_course" list="course-list" value="{{ editing_ann.target_course|default:'' }}" placeholder="All courses" class="neu-input w-full px-3 py-1.5 text-xs" />
+        <datalist id="course-list">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>
+      </div>
+      <div>
+        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Year Level</label>
+        <input type="text" name="target_year_level" list="year-list" value="{{ editing_ann.target_year_level|default:'' }}" placeholder="All years" class="neu-input w-full px-3 py-1.5 text-xs" />
+        <datalist id="year-list">{% for y in year_levels %}<option value="{{ y }}">{% endfor %}</datalist>
+      </div>
+    </div>
+
+    <div class="neu-inset grid grid-cols-2 gap-3 p-3.5">
+      <div>
+        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Publish At (Optional)</label>
+        <input type="datetime-local" name="publish_at" value="{% if editing_ann and editing_ann.publish_at %}{{ editing_ann.publish_at|date:'Y-m-d\TH:i' }}{% endif %}" class="neu-input w-full px-2.5 py-1.5 text-xs" />
+      </div>
+      <div>
+        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Expires At (Optional)</label>
+        <input type="datetime-local" name="expires_at" value="{% if editing_ann and editing_ann.expires_at %}{{ editing_ann.expires_at|date:'Y-m-d\TH:i' }}{% endif %}" class="neu-input w-full px-2.5 py-1.5 text-xs" />
+      </div>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Message</label>
+      <textarea name="body" rows="4" required class="neu-input w-full px-3.5 py-2 text-sm">{{ editing_ann.body|default:'' }}</textarea>
+    </div>
+
+    <button type="submit" class="neu-btn-primary w-full py-2.5 text-sm font-bold">
+      {% if editing_ann %}Save Changes{% else %}Publish Announcement{% endif %}
+    </button>
+  </form>
+
+  <!-- History -->
+  <div class="neu-card space-y-4 p-6 lg:col-span-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/20 pb-3">
+      <h2 class="text-base font-extrabold">Announcement History</h2>
+      <div class="flex flex-wrap gap-1.5">
+        <a href="?status=ALL" class="neu-pill {% if status_filter == 'ALL' %}active{% endif %} px-3 py-1 text-xs font-bold">All ({{ counts.ALL }})</a>
+        <a href="?status=Published" class="neu-pill {% if status_filter == 'Published' %}active{% endif %} px-3 py-1 text-xs font-bold">Published ({{ counts.Published }})</a>
+        <a href="?status=Scheduled" class="neu-pill {% if status_filter == 'Scheduled' %}active{% endif %} px-3 py-1 text-xs font-bold">Scheduled ({{ counts.Scheduled }})</a>
+        <a href="?status=Archived" class="neu-pill {% if status_filter == 'Archived' %}active{% endif %} px-3 py-1 text-xs font-bold">Archived ({{ counts.Archived }})</a>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      {% for a in announcements %}
+        <div class="neu-card-sm relative overflow-hidden p-4 pl-5 {% if not a.is_active %}opacity-65{% endif %}">
+          <div class="absolute inset-y-2.5 left-1.5 w-1 rounded-full" style="background:{% if a.level == 'URGENT' %}#f43f5e{% elif a.level == 'WARNING' %}#f59e0b{% else %}#0ea5e9{% endif %}"></div>
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-extrabold">{{ a.title }}</span>
+                <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">{{ a.level }}</span>
+                <span class="neu-pill px-2 py-0.5 text-[10px] font-bold">{{ a.status_label }}</span>
+              </div>
+              <p class="text-xs text-slate-500">{{ a.body }}</p>
+              <p class="text-[11px] text-slate-400">Audience: <strong>{{ a.audience_display }}</strong> &bull; Created {{ a.created_at|date:"M d, Y g:i A" }}</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <a href="?edit={{ a.id }}" class="neu-btn px-2.5 py-1.5 text-xs font-bold">Edit</a>
+              <form method="post" action="{% url 'admin_console:announcement_toggle' a.id %}">{% csrf_token %}
+                <button type="submit" class="neu-btn px-2.5 py-1.5 text-xs font-bold">{% if a.is_active %}Archive{% else %}Activate{% endif %}</button>
+              </form>
+              <form method="post" action="{% url 'admin_console:announcement_delete' a.id %}" onsubmit="return confirm('Delete this announcement?')">{% csrf_token %}
+                <button type="submit" class="neu-btn px-2.5 py-1.5 text-xs font-bold text-rose-500">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="neu-inset p-6 text-center text-xs text-slate-500">No announcements in this view.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,274 @@
+import React, { useEffect, useRef } from "react";
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTheme } from "../theme/ThemeContext";
+
+export function NeuScreen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const { palette } = useTheme();
+  const opacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [opacity]);
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: palette.bg }} className={className}>
+      <Animated.View style={{ flex: 1, opacity }}>{children}</Animated.View>
+    </SafeAreaView>
+  );
+}
+
+export function NeuCard({
+  children,
+  className = "",
+  style,
+  delay = 0,
+  animated = true,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: ViewStyle;
+  delay?: number;
+  animated?: boolean;
+}) {
+  const { palette } = useTheme();
+  const opacity = useRef(new Animated.Value(animated ? 0 : 1)).current;
+  const translateY = useRef(new Animated.Value(animated ? 14 : 0)).current;
+
+  useEffect(() => {
+    if (!animated) return;
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 380,
+        delay,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 420,
+        delay,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [animated, delay, opacity, translateY]);
+
+  return (
+    <Animated.View
+      className={`rounded-3xl p-4 ${className}`}
+      style={[
+        {
+          opacity,
+          transform: [{ translateY }],
+          backgroundColor: palette.surface,
+          borderWidth: 1,
+          borderColor: palette.border,
+          ...(Platform.OS === "ios"
+            ? {
+                shadowColor: palette.shadow,
+                shadowOffset: { width: 5, height: 5 },
+                shadowOpacity: 0.55,
+                shadowRadius: 10,
+              }
+            : { elevation: 4 }),
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+export function NeuInset({
+  children,
+  className = "",
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: ViewStyle;
+}) {
+  const { palette } = useTheme();
+  return (
+    <View
+      className={`rounded-2xl p-3 ${className}`}
+      style={[
+        {
+          backgroundColor: palette.inset,
+          borderWidth: 1,
+          borderColor: palette.border,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+export function NeuButton({
+  title,
+  onPress,
+  primary = false,
+  danger = false,
+  loading = false,
+  disabled = false,
+  className = "",
+}: {
+  title: string;
+  onPress: () => void;
+  primary?: boolean;
+  danger?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const { palette } = useTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+  const bg = primary ? palette.accent : palette.surface;
+  const fg = primary ? palette.accentFg : danger ? "#e11d48" : palette.text;
+
+  const animateTo = (toValue: number) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 36,
+      bounciness: 6,
+    }).start();
+  };
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }} className={className}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => animateTo(0.96)}
+        onPressOut={() => animateTo(1)}
+        disabled={disabled || loading}
+        className="items-center justify-center rounded-2xl px-4 py-3"
+        style={{
+          backgroundColor: bg,
+          borderWidth: 1,
+          borderColor: primary ? "transparent" : palette.border,
+          opacity: disabled ? 0.5 : 1,
+          elevation: primary ? 3 : 2,
+        }}
+      >
+        {loading ? (
+          <ActivityIndicator color={fg} size="small" />
+        ) : (
+          <Text style={{ color: fg }} className="text-xs font-extrabold">
+            {title}
+          </Text>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export function NeuPill({
+  label,
+  active = false,
+  onPress,
+}: {
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  const { palette } = useTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const animateTo = (toValue: number) => {
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: true,
+      speed: 40,
+      bounciness: 8,
+    }).start();
+  };
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => animateTo(0.94)}
+        onPressOut={() => animateTo(1)}
+        className="rounded-full px-3.5 py-1.5"
+        style={{
+          backgroundColor: active ? palette.accent : palette.surface,
+          borderWidth: 1,
+          borderColor: active ? "transparent" : palette.border,
+        }}
+      >
+        <Text
+          style={{ color: active ? palette.accentFg : palette.textSecondary }}
+          className="text-xs font-bold"
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export function NeuInput(props: TextInputProps & { label?: string }) {
+  const { label, style, ...rest } = props;
+  const { palette } = useTheme();
+  return (
+    <View className="gap-1.5">
+      {label ? (
+        <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+          {label}
+        </Text>
+      ) : null}
+      <TextInput
+        placeholderTextColor={palette.muted}
+        {...rest}
+        className="rounded-2xl px-4 py-3 text-sm"
+        style={[
+          {
+            backgroundColor: palette.inset,
+            color: palette.text,
+            borderWidth: 1,
+            borderColor: palette.border,
+          },
+          style,
+        ]}
+      />
+    </View>
+  );
+}
+
+export function PriorityBadge({ priority }: { priority: 1 | 2 | 3 }) {
+  const map = {
+    1: { label: "Low", bg: "rgba(16,185,129,0.16)", fg: "#059669" },
+    2: { label: "Medium", bg: "rgba(245,158,11,0.16)", fg: "#d97706" },
+    3: { label: "High", bg: "rgba(244,63,94,0.16)", fg: "#e11d48" },
+  }[priority] || { label: "Medium", bg: "rgba(245,158,11,0.16)", fg: "#d97706" };
+
+  return (
+    <View style={{ backgroundColor: map.bg }} className="rounded-full px-2.5 py-0.5">
+      <Text style={{ color: map.fg }} className="text-[10px] font-extrabold">
+        {map.label}
+      </Text>
+    </View>
+  );
+}

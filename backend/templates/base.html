@@ -1,0 +1,333 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="{% if user.is_authenticated and user.theme == 'dark' %}dark{% endif %}">
+<head>
+  <script>
+    try {
+      const saved = localStorage.getItem("humanon_theme");
+      if (saved === "dark" || (!saved && "{{ user.theme|default:'light' }}" === "dark")) {
+        document.documentElement.classList.add("dark");
+      } else if (saved === "light") {
+        document.documentElement.classList.remove("dark");
+      }
+    } catch (e) {}
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ page_title|default:"Humanon" }} — Humanon{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="{% static 'images/humanon_logo.png' %}" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="neu-body min-h-screen">
+  <div class="flex min-h-screen">
+    <div id="sidebar-backdrop" class="fixed inset-0 z-20 hidden bg-black/45 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="neu-sidebar fixed inset-y-0 left-0 z-30 flex h-screen -translate-x-full flex-col lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
+      <div class="sidebar-brand-row flex h-[72px] items-center justify-between gap-2 px-5">
+        <a href="{% if user.is_admin_role %}{% url 'admin_console:dashboard' %}{% else %}{% url 'academics:dashboard' %}{% endif %}" class="flex items-center gap-3 min-w-0">
+          <img src="{% static 'images/humanon_logo.png' %}" alt="Humanon Logo" class="h-10 w-10 shrink-0 object-contain drop-shadow-sm" />
+          <div class="brand-text truncate">
+            <p class="text-base font-extrabold tracking-tight">Humanon</p>
+            <p class="text-[11px] font-medium text-slate-500">{% if user.is_admin_role %}Admin Console{% else %}Study &amp; Task Hub{% endif %}</p>
+          </div>
+        </a>
+        <button id="sidebar-collapse-btn" type="button" title="Collapse or expand sidebar" aria-label="Collapse or expand sidebar"
+          class="neu-btn hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl lg:inline-flex">
+          <i id="sidebar-collapse-icon" data-lucide="panel-left-close" class="h-4 w-4 transition-transform"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 space-y-5 overflow-y-auto px-4 py-5">
+        <div>
+          <p class="menu-heading mb-2.5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            {% if user.is_admin_role %}Admin Menu{% else %}Main Menu{% endif %}
+          </p>
+          <div class="space-y-2">
+            {% if user.is_admin_role %}
+              {% with path=request.path %}
+              <a href="{% url 'admin_console:dashboard' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if path == '/admin-console/' %}active{% endif %}">
+                <i data-lucide="layout-dashboard" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Dashboard</span>
+              </a>
+              <a href="{% url 'admin_console:users' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/admin-console/users' in path %}active{% endif %}">
+                <i data-lucide="users" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">User Management</span>
+              </a>
+              <a href="{% url 'admin_console:engagement' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/admin-console/engagement' in path %}active{% endif %}">
+                <i data-lucide="bar-chart-3" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Student Engagement</span>
+              </a>
+              <a href="{% url 'admin_console:announcements' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/admin-console/announcements' in path %}active{% endif %}">
+                <i data-lucide="megaphone" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Announcements</span>
+              </a>
+              <a href="{% url 'admin_console:support_inbox' %}" class="neu-nav-link relative flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm {% if '/admin-console/support' in path %}active{% endif %}">
+                <span class="flex items-center gap-3 min-w-0">
+                  <i data-lucide="inbox" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Support Inbox</span>
+                </span>
+                {% if support_badge_count %}
+                  <span class="sidebar-label rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ support_badge_count }}</span>
+                  <span class="collapsed-only-dot absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-rose-500"></span>
+                {% endif %}
+              </a>
+              <a href="{% url 'admin_console:activity' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/admin-console/activity' in path %}active{% endif %}">
+                <i data-lucide="history" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Activity Log</span>
+              </a>
+              <a href="{% url 'admin_console:reports' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/admin-console/reports' in path %}active{% endif %}">
+                <i data-lucide="file-bar-chart-2" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Reports</span>
+              </a>
+              {% endwith %}
+            {% else %}
+              {% with path=request.path %}
+              <a href="{% url 'academics:dashboard' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/dashboard' in path %}active{% endif %}">
+                <i data-lucide="layout-dashboard" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Dashboard</span>
+              </a>
+              <a href="{% url 'academics:tasks' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/tasks' in path %}active{% endif %}">
+                <i data-lucide="check-square" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">My Tasks</span>
+              </a>
+              <a href="{% url 'academics:subjects' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/subjects' in path %}active{% endif %}">
+                <i data-lucide="book-open" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Subjects</span>
+              </a>
+              <a href="{% url 'academics:focus' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/focus' in path %}active{% endif %}">
+                <i data-lucide="timer" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Focus Timer</span>
+              </a>
+              <a href="{% url 'academics:analytics' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/analytics' in path %}active{% endif %}">
+                <i data-lucide="bar-chart-3" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Analytics</span>
+              </a>
+              <a href="{% url 'academics:calendar' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/calendar' in path %}active{% endif %}">
+                <i data-lucide="calendar" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Calendar</span>
+              </a>
+              <a href="{% url 'support:student_support' %}" class="neu-nav-link relative flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm {% if '/support' in path %}active{% endif %}">
+                <span class="flex items-center gap-3 min-w-0">
+                  <i data-lucide="circle-help" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Student Support</span>
+                </span>
+                {% if support_badge_count %}
+                  <span class="sidebar-label rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ support_badge_count }}</span>
+                  <span class="collapsed-only-dot absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-rose-500"></span>
+                {% endif %}
+              </a>
+              {% endwith %}
+            {% endif %}
+          </div>
+        </div>
+      </nav>
+
+      <!-- Dark Mode Toggle -->
+      <div class="p-4">
+        <div class="sidebar-theme-box neu-inset flex items-center justify-between px-3.5 py-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="sidebar-theme-icon-wrap" class="inline-flex shrink-0">
+              <i data-lucide="moon" class="h-[18px] w-[18px] shrink-0"></i>
+            </span>
+            <div class="sidebar-label truncate">
+              <p class="text-xs font-bold">Dark Mode</p>
+              <p id="sidebar-theme-label" class="text-[11px] text-slate-500">OFF</p>
+            </div>
+          </div>
+          <button id="dark-mode-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle Dark Mode"
+            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-900 transition-colors duration-200">
+            <span id="dark-mode-thumb" class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow-sm transition duration-200"></span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="neu-header sticky top-0 z-20 flex h-[72px] items-center justify-between gap-3 px-4 lg:px-8">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="mobile-menu-btn" type="button" class="neu-btn rounded-xl p-2.5 lg:hidden" aria-label="Open menu">
+            <i data-lucide="menu" class="h-4 w-4"></i>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2.5">
+              <h1 class="truncate text-xl font-extrabold tracking-tight">{{ page_title|default:"Humanon" }}</h1>
+              <span class="neu-pill hidden px-3 py-0.5 text-[11px] font-semibold sm:inline-block">{{ today_text }}</span>
+            </div>
+            {% if page_subtitle %}
+              <p class="hidden truncate text-xs text-slate-500 sm:block">{{ page_subtitle }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <a href="{% url 'notifications:list' %}" title="Notifications" aria-label="Notifications"
+            class="neu-btn relative flex h-10 w-10 items-center justify-center rounded-2xl">
+            <i data-lucide="bell" class="h-[18px] w-[18px]"></i>
+            {% if unread_notifications_count %}
+              <span class="absolute top-2 right-2 h-2 w-2 rounded-full bg-rose-500"></span>
+            {% endif %}
+          </a>
+
+          <div class="relative">
+            <button id="user-menu-btn" type="button" aria-expanded="false" aria-haspopup="true"
+              class="neu-btn flex items-center gap-2 py-1.5 pr-3 pl-1.5 text-left">
+              {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="Avatar" class="h-7 w-7 rounded-xl object-cover" />
+              {% else %}
+                <span class="neu-btn-primary flex h-7 w-7 items-center justify-center rounded-xl text-xs font-extrabold">{{ user.avatar_initial }}</span>
+              {% endif %}
+              <span class="hidden text-xs font-bold sm:inline">{{ user.username }}</span>
+              <i data-lucide="chevron-down" class="h-3.5 w-3.5 text-slate-400"></i>
+            </button>
+
+            <div id="user-dropdown" class="neu-card-sm invisible absolute right-0 mt-2.5 w-56 origin-top-right scale-95 py-2 opacity-0 transition-all duration-150">
+              <div class="border-b border-slate-300/30 px-4 py-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="truncate text-xs font-bold">{{ user.username }}</p>
+                  <span class="neu-pill px-2 py-0.5 text-[9px] font-extrabold">{{ user.role }}</span>
+                </div>
+                <p class="truncate text-[11px] text-slate-500">{{ user.email }}</p>
+              </div>
+              <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold hover:opacity-75">
+                <i data-lucide="user" class="h-4 w-4"></i><span>My Profile</span>
+              </a>
+              <a href="{% url 'accounts:settings' %}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold hover:opacity-75">
+                <i data-lucide="sliders-horizontal" class="h-4 w-4"></i><span>Settings</span>
+              </a>
+              <div class="my-1 border-t border-slate-300/30"></div>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="flex w-full items-center gap-2.5 px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  <i data-lucide="log-out" class="h-4 w-4"></i><span>Log Out</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-8">
+        <div class="mx-auto max-w-6xl space-y-5">
+          {% if messages %}
+            <div class="space-y-2">
+              {% for message in messages %}
+                <div class="neu-card-sm neu-toast-enter flex items-center justify-between gap-3 border px-4 py-3 text-xs font-semibold
+                  {% if 'error' in message.tags %}border-rose-400/50 text-rose-600 dark:text-rose-400
+                  {% elif 'success' in message.tags %}border-emerald-400/50 text-emerald-700 dark:text-emerald-300
+                  {% else %}border-slate-400/40 text-slate-700 dark:text-slate-200{% endif %}">
+                  <span>{{ message }}</span>
+                  <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100">&times;</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if latest_announcement_banner and not user.is_admin_role %}
+            <div class="neu-card-sm flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div class="flex min-w-0 flex-1 items-center gap-3">
+                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold
+                  {% if latest_announcement_banner.announcement.level == 'URGENT' %}bg-rose-500/15 text-rose-600 dark:text-rose-400
+                  {% elif latest_announcement_banner.announcement.level == 'WARNING' %}bg-amber-500/15 text-amber-700 dark:text-amber-300
+                  {% else %}bg-indigo-500/15 text-indigo-600 dark:text-indigo-300{% endif %}">
+                  {{ latest_announcement_banner.announcement.level|default:"INFO" }}
+                </span>
+                <p class="text-xs font-semibold">
+                  <span class="font-extrabold">{{ latest_announcement_banner.title }}:</span> {{ latest_announcement_banner.message }}
+                </p>
+              </div>
+              <form method="post" action="{% url 'notifications:dismiss' latest_announcement_banner.id %}">
+                {% csrf_token %}
+                <button type="submit" class="neu-btn px-3 py-1 text-[11px] font-bold">Dismiss</button>
+              </form>
+            </div>
+          {% endif %}
+
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SIDEBAR_KEY = "humanon_sidebar_collapsed";
+      if (localStorage.getItem(SIDEBAR_KEY) === "true") {
+        document.body.classList.add("sidebar-collapsed");
+      }
+
+      const sidebar = document.getElementById("sidebar");
+      const backdrop = document.getElementById("sidebar-backdrop");
+      const toggleMobile = (open) => {
+        sidebar?.classList.toggle("-translate-x-full", !open);
+        backdrop?.classList.toggle("hidden", !open);
+      };
+      document.getElementById("mobile-menu-btn")?.addEventListener("click", () => toggleMobile(true));
+      backdrop?.addEventListener("click", () => toggleMobile(false));
+      document.getElementById("sidebar-collapse-btn")?.addEventListener("click", () => {
+        const collapsed = document.body.classList.toggle("sidebar-collapsed");
+        localStorage.setItem(SIDEBAR_KEY, String(collapsed));
+      });
+
+      const switchBtn = document.getElementById("dark-mode-switch");
+      const thumbEl = document.getElementById("dark-mode-thumb");
+      const labelEl = document.getElementById("sidebar-theme-label");
+      const iconWrap = document.getElementById("sidebar-theme-icon-wrap");
+
+      function syncThemeUI() {
+        const isDark = document.documentElement.classList.contains("dark");
+        switchBtn?.setAttribute("aria-checked", String(isDark));
+        if (labelEl) labelEl.textContent = isDark ? "ON" : "OFF";
+        switchBtn?.classList.toggle("bg-white", isDark);
+        switchBtn?.classList.toggle("bg-slate-900", !isDark);
+        thumbEl?.classList.toggle("translate-x-5", isDark);
+        thumbEl?.classList.toggle("translate-x-0", !isDark);
+        thumbEl?.classList.toggle("bg-slate-900", isDark);
+        thumbEl?.classList.toggle("bg-white", !isDark);
+        if (iconWrap) {
+          iconWrap.innerHTML = `<i data-lucide="${isDark ? "sun" : "moon"}" class="h-[18px] w-[18px] shrink-0"></i>`;
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+      syncThemeUI();
+
+      function getCsrfToken() {
+        const match = document.cookie.match(/csrftoken=([^;]+)/);
+        return match ? match[1] : "";
+      }
+      window.humanonCsrf = getCsrfToken;
+
+      switchBtn?.addEventListener("click", async () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        const nextTheme = isDark ? "dark" : "light";
+        localStorage.setItem("humanon_theme", nextTheme);
+        syncThemeUI();
+        window.dispatchEvent(new CustomEvent("humanon:theme-changed", { detail: nextTheme }));
+        try {
+          await fetch("{% url 'accounts:toggle_theme' %}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+            body: JSON.stringify({ theme: nextTheme }),
+          });
+        } catch (e) {}
+      });
+
+      const userMenuBtn = document.getElementById("user-menu-btn");
+      const userDropdown = document.getElementById("user-dropdown");
+      const closeDropdown = () => {
+        userDropdown?.classList.add("invisible", "opacity-0", "scale-95");
+        userDropdown?.classList.remove("visible", "opacity-100", "scale-100");
+        userMenuBtn?.setAttribute("aria-expanded", "false");
+      };
+      userMenuBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (userDropdown?.classList.contains("visible")) closeDropdown();
+        else {
+          userDropdown?.classList.remove("invisible", "opacity-0", "scale-95");
+          userDropdown?.classList.add("visible", "opacity-100", "scale-100");
+          userMenuBtn?.setAttribute("aria-expanded", "true");
+        }
+      });
+      document.addEventListener("click", (e) => {
+        if (!userDropdown?.contains(e.target) && !userMenuBtn?.contains(e.target)) closeDropdown();
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+  <script defer src="{% static 'js/motion.js' %}?v=4"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

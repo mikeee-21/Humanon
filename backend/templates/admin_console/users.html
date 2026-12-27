@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap gap-2">
+    <a href="?status=ALL" class="neu-pill {% if status_filter == 'ALL' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">All ({{ counts.ALL }})</a>
+    <a href="?status=ACTIVE" class="neu-pill {% if status_filter == 'ACTIVE' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Active ({{ counts.ACTIVE }})</a>
+    <a href="?status=DEACTIVATED" class="neu-pill {% if status_filter == 'DEACTIVATED' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Deactivated ({{ counts.DEACTIVATED }})</a>
+  </div>
+  <a href="{% url 'admin_console:users_export_csv' %}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
+    <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Export CSV</span>
+  </a>
+</div>
+
+<form method="get" class="neu-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
+  <input type="hidden" name="status" value="{{ status_filter }}" />
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, username, email, or course..." class="neu-input px-3.5 py-2 text-sm lg:col-span-7" />
+  <select name="sort" onchange="this.form.submit()" class="neu-input px-3 py-2 text-sm lg:col-span-4">
+    <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Sort by Newest</option>
+    <option value="name" {% if sort == 'name' %}selected{% endif %}>Sort by Name (A–Z)</option>
+    <option value="tasks" {% if sort == 'tasks' %}selected{% endif %}>Most Tasks First</option>
+    <option value="focus" {% if sort == 'focus' %}selected{% endif %}>Most Study Time First</option>
+  </select>
+  <a href="{% url 'admin_console:users' %}" class="neu-btn flex items-center justify-center px-3 py-2 text-xs font-bold lg:col-span-1">Clear</a>
+</form>
+
+<div class="space-y-3.5">
+  {% for u in users %}
+    <div class="neu-card relative overflow-hidden p-5 pl-6">
+      <div class="absolute inset-y-3 left-2 w-1 rounded-full" style="background:{% if u.is_active %}#10b981{% else %}#f43f5e{% endif %}"></div>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex min-w-0 flex-1 items-start gap-3.5">
+          {% if u.avatar %}
+            <img src="{{ u.avatar.url }}" alt="{{ u.username }}" class="h-11 w-11 shrink-0 rounded-xl object-cover" />
+          {% else %}
+            <div class="neu-btn-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold">{{ u.avatar_initial }}</div>
+          {% endif %}
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-base font-extrabold">{{ u.display_name }}</p>
+              <span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">@{{ u.username }}</span>
+              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {% if u.is_active %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400{% else %}bg-rose-500/15 text-rose-600 dark:text-rose-400{% endif %}">
+                {% if u.is_active %}ACTIVE{% else %}DEACTIVATED{% endif %}
+              </span>
+              {% if u.course or u.year_level %}
+                <span class="neu-pill px-2.5 py-0.5 text-[10px] font-semibold">{{ u.course }} {{ u.year_level }}</span>
+              {% endif %}
+            </div>
+            <div class="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
+              <span class="neu-inset px-2.5 py-1">{{ u.email }}</span>
+              <span class="neu-inset px-2.5 py-1">{{ u.task_count }} tasks ({{ u.completed_count }} done)</span>
+              <span class="neu-inset px-2.5 py-1">{{ u.subject_count }} subjects</span>
+              <span class="neu-inset px-2.5 py-1">{{ u.focus_minutes }}m studied</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          {% if u.is_active %}
+            <button type="button" onclick="openDeactivateModal({{ u.id }}, '{{ u.username }}')" class="neu-btn px-3.5 py-2 text-xs font-bold text-rose-600 dark:text-rose-400">Deactivate</button>
+          {% else %}
+            <form method="post" action="{% url 'admin_console:user_toggle_status' u.id %}">{% csrf_token %}
+              <button type="submit" class="neu-btn px-3.5 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">Activate</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="neu-card p-10 text-center text-sm text-slate-500">No student accounts found.</div>
+  {% endfor %}
+</div>
+
+<!-- Deactivate Reason Modal -->
+<div id="deact-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+  <form id="deact-form" method="post" class="neu-modal-panel w-full max-w-sm space-y-4 p-6">
+    {% csrf_token %}
+    <h3 class="text-base font-extrabold">Deactivate Student Account</h3>
+    <p id="deact-label" class="text-xs text-slate-500"></p>
+    <div>
+      <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Reason (Required)</label>
+      <textarea name="reason" rows="3" required maxlength="500" class="neu-input w-full px-3 py-2 text-sm"></textarea>
+    </div>
+    <div class="flex justify-end gap-2">
+      <button type="button" onclick="document.getElementById('deact-modal').classList.add('hidden')" class="neu-btn px-4 py-2 text-xs font-bold">Cancel</button>
+      <button type="submit" class="neu-btn px-4 py-2 text-xs font-bold text-rose-600">Deactivate</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function openDeactivateModal(userId, username) {
+    document.getElementById("deact-form").action = `/admin-console/users/${userId}/toggle/`;
+    document.getElementById("deact-label").textContent = `@${username} will be unable to sign in until reactivated.`;
+    const m = document.getElementById("deact-modal");
+    m.classList.remove("hidden"); m.classList.add("flex");
+  }
+</script>
+{% endblock %}

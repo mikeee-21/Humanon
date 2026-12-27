@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="neu-card flex flex-wrap items-center justify-between gap-4 p-5">
+  <div>
+    <h2 class="text-base font-extrabold tracking-tight">Your Subjects</h2>
+    <p class="text-xs text-slate-500">{{ total_subjects }} subject{{ total_subjects|pluralize }} &bull; {{ total_active }} active task{{ total_active|pluralize }}</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="{% url 'academics:subjects_export_csv' %}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold">
+      <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Export CSV</span>
+    </a>
+    <button type="button" onclick="openSubjectModal()" class="neu-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold">
+      <i data-lucide="plus" class="h-4 w-4"></i><span>Add Subject</span>
+    </button>
+  </div>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2">
+  {% for item in subject_cards %}
+    {% with s=item.obj %}
+    <div class="neu-card relative flex flex-col justify-between gap-4 overflow-hidden p-5 pt-6">
+      <div class="absolute inset-x-0 top-0 h-1.5" style="background:{{ s.color }}"></div>
+      <div class="space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex min-w-0 items-start gap-3">
+            <div class="neu-icon-well flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+              <span class="h-3.5 w-3.5 rounded-full" style="background:{{ s.color }}"></span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-base font-extrabold tracking-tight">{{ s.name }}</h3>
+                {% if s.code %}<span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white" style="background:{{ s.color }}">{{ s.code }}</span>{% endif %}
+              </div>
+              <p class="mt-0.5 text-xs text-slate-500">{{ s.instructor|default:"No instructor set" }}</p>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button type="button" class="neu-btn flex h-8 w-8 items-center justify-center rounded-xl"
+              onclick="openEditSubject(this)"
+              data-id="{{ s.id }}" data-name="{{ s.name }}" data-code="{{ s.code }}"
+              data-instructor="{{ s.instructor }}" data-semester="{{ s.semester }}"
+              data-color="{{ s.color }}" data-slots='{{ item.slots_json|escapejs }}'>
+              <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+            </button>
+            <form method="post" action="{% url 'academics:subject_delete' s.id %}" onsubmit="return confirm('Delete this subject? Tasks will stay in My Tasks.')">{% csrf_token %}
+              <button type="submit" class="neu-btn flex h-8 w-8 items-center justify-center rounded-xl text-rose-500">
+                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+          <span class="neu-inset px-2.5 py-1 font-semibold">{{ s.semester }}</span>
+          {% for sc in s.schedules.all %}
+            <span class="neu-inset px-2.5 py-1 font-semibold">{{ sc.formatted_label }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="neu-inset space-y-2.5 p-3">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div><p class="text-sm font-extrabold">{{ s.pending_tasks }}</p><p class="text-[10px] font-semibold uppercase text-slate-500">Pending</p></div>
+            <div><p class="text-sm font-extrabold {% if s.overdue_tasks %}text-rose-500{% endif %}">{{ s.overdue_tasks }}</p><p class="text-[10px] font-semibold uppercase text-slate-500">Overdue</p></div>
+            <div><p class="text-sm font-extrabold text-emerald-500">{{ s.completed_tasks }}</p><p class="text-[10px] font-semibold uppercase text-slate-500">Done</p></div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="neu-inset h-2 flex-1 overflow-hidden">
+              <div class="neu-progress-fill h-full rounded-full" style="width:{{ item.pct }}%"></div>
+            </div>
+            <span class="text-[11px] font-extrabold">{{ item.pct }}%</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <a href="{% url 'academics:tasks' %}?subject_id={{ s.id }}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold">
+          <span>View Tasks</span><i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+        </a>
+      </div>
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="neu-card space-y-2 p-10 text-center sm:col-span-2">
+      <p class="text-sm font-bold">No subjects added yet</p>
+      <p class="text-xs text-slate-500">Click "+ Add Subject" above to add your classes and conflict-free weekly schedules.</p>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Add / Edit Subject Modal -->
+<div id="subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+  <div class="neu-modal-panel max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
+    <div class="mb-4 flex items-center justify-between border-b border-slate-300/20 pb-3.5">
+      <div>
+        <h2 id="subj-modal-heading" class="text-lg font-extrabold">Add Subject</h2>
+        <p class="text-xs text-slate-500">Weekly class times are checked for overlaps per semester</p>
+      </div>
+      <button type="button" onclick="closeSubjectModal()" class="neu-btn flex h-9 w-9 items-center justify-center rounded-xl"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+
+    <form id="subject-form" method="post" action="{% url 'academics:subject_save' %}" class="space-y-3.5">
+      {% csrf_token %}
+      <input type="hidden" name="subject_id" id="subj-id" value="" />
+      <input type="hidden" name="schedules_json" id="subj-schedules-json" value="[]" />
+
+      <div>
+        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject Name</label>
+        <input id="subj-name" type="text" name="name" required minlength="2" maxlength="100" placeholder="e.g., Web Systems" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Code</label>
+          <input id="subj-code" type="text" name="code" maxlength="30" placeholder="e.g., IT-302" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Semester</label>
+          <select id="subj-semester" name="semester" class="neu-input w-full px-3 py-2.5 text-sm font-semibold">
+            <option value="1st Semester">1st Semester</option>
+            <option value="2nd Semester">2nd Semester</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Instructor</label>
+        <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="e.g., Prof. Reyes" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+      </div>
+
+      <!-- Structured Class Schedule Builder -->
+      <div class="neu-inset space-y-3 p-3.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Class Schedule Slots</p>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="slot-day" class="neu-input px-2.5 py-2 text-xs font-bold">
+            {% for val, label in day_choices %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+          <input id="slot-start" type="time" value="09:00" class="neu-input px-2.5 py-2 text-xs font-bold" />
+          <input id="slot-end" type="time" value="10:30" class="neu-input px-2.5 py-2 text-xs font-bold" />
+        </div>
+        <button type="button" onclick="addScheduleSlot()" class="neu-btn flex w-full items-center justify-center gap-1.5 py-2 text-xs font-bold">
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Add Class Time</span>
+        </button>
+        <div id="schedule-slots-list" class="space-y-1.5"></div>
+      </div>
+
+      <div class="neu-inset space-y-2 p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tag Color</span>
+          <input id="subj-color" type="color" name="color" value="#4f46e5" class="h-7 w-10 cursor-pointer rounded border-0 bg-transparent" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          {% for hex in swatches %}
+            <button type="button" onclick="document.getElementById('subj-color').value='{{ hex }}'" class="h-7 w-7 rounded-full" style="background:{{ hex }}"></button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeSubjectModal()" class="neu-btn px-4 py-2.5 text-sm">Cancel</button>
+        <button type="submit" id="subj-submit-btn" class="neu-btn-primary px-5 py-2.5 text-sm font-bold">Save Subject</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  let slots = [];
+
+  function fmtTime12(hhmm) {
+    const [hStr, mStr] = hhmm.split(":");
+    let h = Number(hStr);
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${mStr} ${ampm}`;
+  }
+
+  function renderSlots() {
+    document.getElementById("subj-schedules-json").value = JSON.stringify(slots);
+    const host = document.getElementById("schedule-slots-list");
+    host.innerHTML = slots.length
+      ? slots.map((s, i) => `
+          <div class="neu-card-sm flex items-center justify-between px-3 py-2 text-xs">
+            <span class="font-bold">${DAYS[s.day_of_week]} ${fmtTime12(s.start_time)} - ${fmtTime12(s.end_time)}</span>
+            <button type="button" onclick="removeSlot(${i})" class="font-bold text-rose-500 hover:underline">Remove</button>
+          </div>`).join("")
+      : '<p class="text-[11px] text-slate-400">No class schedule added yet.</p>';
+  }
+
+  function addScheduleSlot() {
+    const day = Number(document.getElementById("slot-day").value);
+    const start = document.getElementById("slot-start").value;
+    const end = document.getElementById("slot-end").value;
+    if (!start || !end || end <= start) {
+      alert("Class End time must be later than Class Start time.");
+      return;
+    }
+    slots.push({ day_of_week: day, start_time: start, end_time: end });
+    renderSlots();
+  }
+  function removeSlot(idx) { slots.splice(idx, 1); renderSlots(); }
+
+  function openSubjectModal() {
+    document.getElementById("subj-modal-heading").textContent = "Add Subject";
+    document.getElementById("subj-submit-btn").textContent = "Save Subject";
+    document.getElementById("subj-id").value = "";
+    document.getElementById("subject-form").reset();
+    document.getElementById("subj-color").value = "#4f46e5";
+    slots = [];
+    renderSlots();
+    const m = document.getElementById("subject-modal");
+    m.classList.remove("hidden"); m.classList.add("flex");
+  }
+
+  function openEditSubject(btn) {
+    const d = btn.dataset;
+    document.getElementById("subj-modal-heading").textContent = "Edit Subject";
+    document.getElementById("subj-submit-btn").textContent = "Update Subject";
+    document.getElementById("subj-id").value = d.id;
+    document.getElementById("subj-name").value = d.name;
+    document.getElementById("subj-code").value = d.code;
+    document.getElementById("subj-instructor").value = d.instructor;
+    document.getElementById("subj-semester").value = d.semester;
+    document.getElementById("subj-color").value = d.color || "#4f46e5";
+    try { slots = JSON.parse(d.slots || "[]"); } catch { slots = []; }
+    renderSlots();
+    const m = document.getElementById("subject-modal");
+    m.classList.remove("hidden"); m.classList.add("flex");
+  }
+
+  function closeSubjectModal() {
+    const m = document.getElementById("subject-modal");
+    m.classList.add("hidden"); m.classList.remove("flex");
+  }
+</script>
+{% endblock %}

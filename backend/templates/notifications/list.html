@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-5">
+  <div class="neu-card flex flex-wrap items-center justify-between gap-3 p-5">
+    <div class="flex items-center gap-3">
+      <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="bell-ring" class="h-4 w-4"></i></div>
+      <p class="text-xs font-semibold text-slate-500">
+        {{ unread_count }} unread alert{{ unread_count|pluralize }}
+        {% if not is_admin_view %}&bull; Reminder window: {{ reminder_hours }}h (<a href="{% url 'accounts:settings' %}" class="underline">Settings</a>){% endif %}
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}
+        <button type="submit" class="neu-btn px-3.5 py-2 text-xs font-bold">Mark All Read</button>
+      </form>
+      <form method="post" action="{% url 'notifications:restore_dismissed' %}">{% csrf_token %}
+        <button type="submit" class="neu-btn px-3.5 py-2 text-xs font-bold">Restore Dismissed</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="?tab=ALL" class="neu-pill {% if tab == 'ALL' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Active ({{ counts.ALL }})</a>
+    <a href="?tab=UNREAD" class="neu-pill {% if tab == 'UNREAD' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Unread ({{ counts.UNREAD }})</a>
+    {% if is_admin_view %}
+      <a href="?tab=SUPPORT" class="neu-pill {% if tab == 'SUPPORT' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Support ({{ counts.SUPPORT }})</a>
+      <a href="?tab=NEW_STUDENT" class="neu-pill {% if tab == 'NEW_STUDENT' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">New Students ({{ counts.NEW_STUDENT }})</a>
+    {% else %}
+      <a href="?tab=ANNOUNCEMENTS" class="neu-pill {% if tab == 'ANNOUNCEMENTS' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Announcements ({{ counts.ANNOUNCEMENTS }})</a>
+    {% endif %}
+    <a href="?tab=DISMISSED" class="neu-pill {% if tab == 'DISMISSED' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Dismissed ({{ counts.DISMISSED }})</a>
+  </div>
+
+  <div class="space-y-3">
+    {% for n in items %}
+      <div class="neu-card flex flex-wrap items-center justify-between gap-4 p-4 {% if n.is_read %}opacity-75{% endif %}">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            {% if not n.is_read and not n.is_dismissed %}<span class="h-2 w-2 shrink-0 rounded-full bg-rose-500"></span>{% endif %}
+            <p class="text-sm font-extrabold">{{ n.title }}</p>
+            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold
+              {% if n.type == 'OVERDUE' %}bg-rose-500/15 text-rose-600 dark:text-rose-400
+              {% elif n.type == 'ANNOUNCEMENT' %}bg-indigo-500/15 text-indigo-600 dark:text-indigo-300
+              {% elif n.type == 'SUPPORT_REPLY' or n.type == 'SUPPORT_RESOLVED' or n.type == 'NEW_STUDENT' %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400
+              {% else %}bg-amber-500/15 text-amber-700 dark:text-amber-300{% endif %}">
+              {{ n.get_type_display|upper }}
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">{{ n.message }}</p>
+          <p class="mt-1 text-[10px] text-slate-400">{{ n.created_at|date:"M d, Y g:i A" }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          {% if n.task_id and not n.is_dismissed and not is_admin_view %}
+            <form method="post" action="{% url 'academics:task_toggle' n.task_id %}">{% csrf_token %}
+              <button type="submit" class="neu-btn px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">Mark Task Done</button>
+            </form>
+          {% endif %}
+          {% if not n.is_dismissed %}
+            <form method="post" action="{% url 'notifications:mark_read' n.id %}">{% csrf_token %}
+              <button type="submit" class="neu-btn px-3 py-1.5 text-xs font-semibold">{% if n.is_read %}Mark Unread{% else %}Mark Read{% endif %}</button>
+            </form>
+            <form method="post" action="{% url 'notifications:dismiss' n.id %}">{% csrf_token %}
+              <button type="submit" class="neu-btn px-3 py-1.5 text-xs font-semibold">Dismiss</button>
+            </form>
+          {% else %}
+            <span class="neu-pill px-2.5 py-0.5 text-[10px] font-bold">DISMISSED</span>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="neu-card p-8 text-center">
+        <p class="text-sm font-bold">No alerts in this view</p>
+        <p class="mt-1 text-xs text-slate-500">Deadlines, school announcements, and support updates will appear here automatically.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

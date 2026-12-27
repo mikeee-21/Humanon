@@ -1,0 +1,70 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    try {
+      if ((localStorage.getItem("humanon_theme") || "light") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    } catch (e) {}
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Humanon{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="{% static 'images/humanon_logo.png' %}" />
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="neu-body flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6">
+  <div class="mx-auto flex w-full max-w-md items-center justify-between">
+    <a href="{% url 'accounts:landing' %}" class="neu-btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Home</span>
+    </a>
+    <button id="auth-theme-btn" type="button" title="Switch Light or Dark Mode" aria-label="Switch Light or Dark Mode"
+      class="neu-btn flex h-10 w-10 items-center justify-center rounded-2xl">
+      <i data-lucide="moon" class="h-4 w-4"></i>
+    </button>
+  </div>
+
+  <main class="mx-auto my-8 w-full max-w-md">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-[11px] text-slate-500">
+    Humanon &bull; Cross-Platform Study &amp; Task Planner
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("auth-theme-btn");
+      function sync() {
+        const isDark = document.documentElement.classList.contains("dark");
+        if (btn) btn.innerHTML = `<i data-lucide="${isDark ? "sun" : "moon"}" class="h-4 w-4"></i>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+      sync();
+      btn?.addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("humanon_theme", isDark ? "dark" : "light");
+        sync();
+      });
+      document.querySelectorAll("[data-toggle-pass]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const inp = document.getElementById(el.dataset.togglePass);
+          if (!inp) return;
+          const hidden = inp.type === "password";
+          inp.type = hidden ? "text" : "password";
+          el.innerHTML = `<i data-lucide="${hidden ? "eye-off" : "eye"}" class="h-4 w-4"></i>`;
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+    })();
+  </script>
+  <script defer src="{% static 'js/motion.js' %}?v=4"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
