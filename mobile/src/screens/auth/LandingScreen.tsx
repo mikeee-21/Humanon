@@ -102,13 +102,13 @@ export function LandingScreen({ navigation }: any) {
             <View
               className="self-start flex-row items-center gap-1.5 rounded-full px-3 py-1.5"
               style={{
-                backgroundColor: palette.inset,
+                backgroundColor: palette.accentSoft,
                 borderWidth: 1,
-                borderColor: palette.border,
+                borderColor: palette.accentSoftBorder,
               }}
             >
-              <Sparkles color={palette.text} size={13} />
-              <Text style={{ color: palette.textSecondary }} className="text-[11px] font-bold">
+              <Sparkles color={palette.accentSoftText} size={13} />
+              <Text style={{ color: palette.accentSoftText }} className="text-[11px] font-bold">
                 Web + Mobile Academic Planner
               </Text>
             </View>
@@ -157,9 +157,16 @@ export function LandingScreen({ navigation }: any) {
               const Icon = item.icon;
               return (
                 <NeuCard key={item.title} delay={140 + idx * 70} className="flex-row items-start gap-3.5 p-4">
-                  <NeuInset className="h-11 w-11 items-center justify-center p-0">
-                    <Icon color={palette.text} size={19} />
-                  </NeuInset>
+                  <View
+                    className="h-11 w-11 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: palette.accentSoft,
+                      borderWidth: 1,
+                      borderColor: palette.accentSoftBorder,
+                    }}
+                  >
+                    <Icon color={palette.accentSoftText} size={19} />
+                  </View>
                   <View className="flex-1">
                     <Text style={{ color: palette.text }} className="text-sm font-extrabold">
                       {item.title}

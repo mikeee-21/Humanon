@@ -6,10 +6,11 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        neuLight: "#eef0f4",
-        neuDark: "#121419",
-        neuTextLight: "#0f1115",
+        neuLight: "#f8fafc",
+        neuDark: "#0b1120",
+        neuTextLight: "#0f172a",
         neuTextDark: "#f8fafc",
+        brandEmerald: "#047857",
       },
     },
   },

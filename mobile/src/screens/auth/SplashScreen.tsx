@@ -88,11 +88,11 @@ export function SplashScreen() {
                 position: "absolute",
                 width: 136,
                 height: 136,
-                borderRadius: 42,
-                backgroundColor: palette.inset,
+                borderRadius: 40,
+                backgroundColor: palette.accentSoft,
                 borderWidth: 1,
-                borderColor: palette.border,
-                opacity: 0.75,
+                borderColor: palette.accentSoftBorder,
+                opacity: 0.9,
                 transform: [{ scale: pulse }],
               }}
             />
@@ -100,7 +100,7 @@ export function SplashScreen() {
               style={{
                 width: 108,
                 height: 108,
-                borderRadius: 32,
+                borderRadius: 28,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: palette.surface,
@@ -111,11 +111,11 @@ export function SplashScreen() {
                 ...(Platform.OS === "ios"
                   ? {
                       shadowColor: palette.shadow,
-                      shadowOffset: { width: 8, height: 8 },
-                      shadowOpacity: 0.6,
-                      shadowRadius: 14,
+                      shadowOffset: { width: 0, height: 8 },
+                      shadowOpacity: 0.1,
+                      shadowRadius: 16,
                     }
-                  : { elevation: 8 }),
+                  : { elevation: 4 }),
               }}
             >
               <Image

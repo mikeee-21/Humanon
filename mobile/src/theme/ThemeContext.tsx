@@ -12,32 +12,41 @@ export interface NeuPalette {
   muted: string;
   accent: string;
   accentFg: string;
+  accentSoft: string;
+  accentSoftBorder: string;
+  accentSoftText: string;
 }
 
 const LIGHT: NeuPalette = {
-  bg: "#eef0f4",
-  surface: "#eef0f4",
-  inset: "#e4e7ee",
-  border: "#ffffff",
-  shadow: "#c6ccd8",
-  text: "#0f1115",
-  textSecondary: "#4b5262",
-  muted: "#646c7d",
-  accent: "#111318",
+  bg: "#f8fafc",
+  surface: "#ffffff",
+  inset: "#f1f5f9",
+  border: "#e2e8f0",
+  shadow: "#0f172a",
+  text: "#0f172a",
+  textSecondary: "#334155",
+  muted: "#64748b",
+  accent: "#047857",
   accentFg: "#ffffff",
+  accentSoft: "#ecfdf5",
+  accentSoftBorder: "#a7f3d0",
+  accentSoftText: "#065f46",
 };
 
 const DARK: NeuPalette = {
-  bg: "#121419",
-  surface: "#171a21",
-  inset: "#0d0f14",
-  border: "#232833",
-  shadow: "#06070a",
+  bg: "#0b1120",
+  surface: "#0f172a",
+  inset: "#1e293b",
+  border: "#1e293b",
+  shadow: "#000000",
   text: "#f8fafc",
   textSecondary: "#cbd5e1",
-  muted: "#9aa3b2",
-  accent: "#f8fafc",
-  accentFg: "#0f1115",
+  muted: "#94a3b8",
+  accent: "#059669",
+  accentFg: "#ffffff",
+  accentSoft: "rgba(6, 78, 59, 0.35)",
+  accentSoftBorder: "rgba(52, 211, 153, 0.28)",
+  accentSoftText: "#6ee7b7",
 };
 
 interface ThemeContextValue {

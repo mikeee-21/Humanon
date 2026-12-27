@@ -73,7 +73,7 @@ export function NeuCard({
 
   return (
     <Animated.View
-      className={`rounded-3xl p-4 ${className}`}
+      className={`rounded-2xl p-4 ${className}`}
       style={[
         {
           opacity,
@@ -84,11 +84,11 @@ export function NeuCard({
           ...(Platform.OS === "ios"
             ? {
                 shadowColor: palette.shadow,
-                shadowOffset: { width: 5, height: 5 },
-                shadowOpacity: 0.55,
-                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.06,
+                shadowRadius: 8,
               }
-            : { elevation: 4 }),
+            : { elevation: 1 }),
         },
         style,
       ]}
@@ -163,13 +163,13 @@ export function NeuButton({
         onPressIn={() => animateTo(0.96)}
         onPressOut={() => animateTo(1)}
         disabled={disabled || loading}
-        className="items-center justify-center rounded-2xl px-4 py-3"
+        className="items-center justify-center rounded-xl px-4 py-3"
         style={{
           backgroundColor: bg,
           borderWidth: 1,
           borderColor: primary ? "transparent" : palette.border,
           opacity: disabled ? 0.5 : 1,
-          elevation: primary ? 3 : 2,
+          elevation: primary ? 2 : 0,
         }}
       >
         {loading ? (
@@ -213,9 +213,9 @@ export function NeuPill({
         onPressOut={() => animateTo(1)}
         className="rounded-full px-3.5 py-1.5"
         style={{
-          backgroundColor: active ? palette.accent : palette.surface,
+          backgroundColor: active ? palette.accent : palette.inset,
           borderWidth: 1,
-          borderColor: active ? "transparent" : palette.border,
+          borderColor: active ? palette.accent : palette.border,
         }}
       >
         <Text
@@ -242,10 +242,10 @@ export function NeuInput(props: TextInputProps & { label?: string }) {
       <TextInput
         placeholderTextColor={palette.muted}
         {...rest}
-        className="rounded-2xl px-4 py-3 text-sm"
+        className="rounded-xl px-4 py-3 text-sm"
         style={[
           {
-            backgroundColor: palette.inset,
+            backgroundColor: palette.surface,
             color: palette.text,
             borderWidth: 1,
             borderColor: palette.border,
@@ -259,10 +259,10 @@ export function NeuInput(props: TextInputProps & { label?: string }) {
 
 export function PriorityBadge({ priority }: { priority: 1 | 2 | 3 }) {
   const map = {
-    1: { label: "Low", bg: "rgba(16,185,129,0.16)", fg: "#059669" },
-    2: { label: "Medium", bg: "rgba(245,158,11,0.16)", fg: "#d97706" },
-    3: { label: "High", bg: "rgba(244,63,94,0.16)", fg: "#e11d48" },
-  }[priority] || { label: "Medium", bg: "rgba(245,158,11,0.16)", fg: "#d97706" };
+    1: { label: "Low", bg: "#ecfdf5", fg: "#047857" },
+    2: { label: "Medium", bg: "#fffbeb", fg: "#92400e" },
+    3: { label: "High", bg: "#fff1f2", fg: "#e11d48" },
+  }[priority] || { label: "Medium", bg: "#fffbeb", fg: "#92400e" };
 
   return (
     <View style={{ backgroundColor: map.bg }} className="rounded-full px-2.5 py-0.5">

@@ -42,7 +42,7 @@ Humanon solves this with two clearly defined roles:
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Web Frontend** | Django Templates, Tailwind CSS v4 (compiled), Neumorphic Light & Dark UI, FullCalendar, Chart.js, Lucide Icons, custom Animate-on-Scroll (`motion.js`) |
+| **Web Frontend** | Django Templates, Tailwind CSS v4 (compiled), Clean Slate & Refined Emerald UI (Light & Dark), FullCalendar, Chart.js, Lucide Icons, custom Animate-on-Scroll (`motion.js`) |
 | **Backend & API** | Python, Django 5.2+/6.0, Django REST Framework (DRF), SimpleJWT (access + rotating refresh tokens with blacklisting), `drf-spectacular` (OpenAPI / Swagger UI), WhiteNoise |
 | **Database** | PostgreSQL (`psycopg` v3) using Django ORM + parameterized Raw SQL for complex analytics and engagement aggregations |
 | **Mobile App** | Expo SDK 58, React Native 0.88, TypeScript, NativeWind v4, React Navigation (Bottom Tabs + Native Stack), TanStack Query v5, Expo SecureStore, Expo Image Picker, Expo Notifications, Lucide React Native |
@@ -72,7 +72,7 @@ Humanon solves this with two clearly defined roles:
 - **Platform Reports:** Review structured platform metrics and operational summaries.
 
 ### UI/UX & Cross-Platform Highlights
-- **Neumorphic Design System:** Consistent soft-UI Light and Dark mode across both Web and Mobile.
+- **Clean Slate & Refined Emerald Design System:** Consistent White + Tailwind Slate + Refined Emerald (`#047857`) Light and Dark modes across both Web and Mobile, paired with a custom geometric Emerald `'H'` Checkmark brand icon.
 - **Smooth Motion:** Animate-on-Scroll staggered reveals, directional hero entrances, KPI counter animations, and card elevation transitions on Web; animated Splash/Loading Screen, Mobile Landing Page, spring-press buttons, and smooth screen transitions on Mobile.
 - **Zero-Config LAN Detection on Mobile:** Automatically resolves your local machine's IP from Expo Go when testing on a physical phone over Wi-Fi (with optional `EXPO_PUBLIC_API_URL` override).
 
@@ -103,13 +103,13 @@ Humanon/
 │   ├── src/
 │   │   ├── api/                    # API client, JWT auto-refresh, TypeScript models
 │   │   ├── auth/                   # AuthContext & SecureStore token management
-│   │   ├── components/             # Reusable animated Neumorphic UI primitives (NeuUI)
+│   │   ├── components/             # Reusable animated Slate & Emerald UI primitives (NeuUI)
 │   │   ├── navigation/             # Splash, Landing/Auth stack, Student Tabs, Admin Tabs
 │   │   ├── screens/
 │   │   │   ├── auth/               # SplashScreen, LandingScreen, LoginScreen, RegisterScreen
 │   │   │   ├── student/            # Today, Tasks, Subjects, Focus, More/Support/Profile
 │   │   │   └── admin/              # Overview, Users, Support, Announcements, Engagement/Logs/Reports
-│   │   └── theme/                  # Light/Dark neumorphic palette provider
+│   │   └── theme/                  # Light/Dark Slate & Emerald palette provider
 │   ├── App.tsx
 │   └── package.json
 │

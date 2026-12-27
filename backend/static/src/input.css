@@ -5,37 +5,51 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Humanon Refined Monochrome Neumorphism Design System (Light: Soft Chalk / Obsidian | Dark: Charcoal / Snow) */
+/* Humanon Clean Slate & Refined Emerald Design System */
 :root {
   color-scheme: light;
-  --neu-bg: #eef0f4;
-  --neu-surface: #eef0f4;
-  --neu-shadow-dark: #cfd4de;
-  --neu-shadow-light: #ffffff;
-  --neu-specular: rgba(255, 255, 255, 0.85);
-  --neu-text: #0f1115;
-  --neu-text-secondary: #4b5262;
-  --neu-muted: #646c7d;
-  --neu-border: rgba(255, 255, 255, 0.72);
-  --neu-accent: #111318;
+  --neu-bg: #f8fafc;
+  --neu-surface: #ffffff;
+  --neu-surface-alt: #f1f5f9;
+  --neu-inset-bg: #f8fafc;
+  --neu-border: #e2e8f0;
+  --neu-border-strong: #cbd5e1;
+  --neu-text: #0f172a;
+  --neu-text-secondary: #334155;
+  --neu-muted: #64748b;
+  --neu-accent: #047857;
+  --neu-accent-hover: #065f46;
   --neu-accent-fg: #ffffff;
-  --neu-divider: rgba(15, 17, 21, 0.08);
+  --neu-accent-soft: #ecfdf5;
+  --neu-accent-soft-border: #a7f3d0;
+  --neu-accent-soft-text: #065f46;
+  --neu-ring: rgba(4, 120, 87, 0.22);
+  --neu-divider: #e2e8f0;
+  --neu-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --neu-card-shadow-hover: 0 10px 26px -12px rgba(15, 23, 42, 0.12), 0 4px 10px -6px rgba(15, 23, 42, 0.06);
 }
 
 .dark {
   color-scheme: dark;
-  --neu-bg: #121419;
-  --neu-surface: #121419;
-  --neu-shadow-dark: #07080b;
-  --neu-shadow-light: #1e222b;
-  --neu-specular: rgba(255, 255, 255, 0.05);
+  --neu-bg: #0b1120;
+  --neu-surface: #0f172a;
+  --neu-surface-alt: #1e293b;
+  --neu-inset-bg: #162033;
+  --neu-border: #1e293b;
+  --neu-border-strong: #334155;
   --neu-text: #f8fafc;
   --neu-text-secondary: #cbd5e1;
-  --neu-muted: #9aa3b2;
-  --neu-border: rgba(255, 255, 255, 0.07);
-  --neu-accent: #f8fafc;
-  --neu-accent-fg: #0f1115;
-  --neu-divider: rgba(255, 255, 255, 0.09);
+  --neu-muted: #94a3b8;
+  --neu-accent: #059669;
+  --neu-accent-hover: #10b981;
+  --neu-accent-fg: #ffffff;
+  --neu-accent-soft: rgba(6, 78, 59, 0.35);
+  --neu-accent-soft-border: rgba(52, 211, 153, 0.28);
+  --neu-accent-soft-text: #6ee7b7;
+  --neu-ring: rgba(16, 185, 129, 0.3);
+  --neu-divider: #1e293b;
+  --neu-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --neu-card-shadow-hover: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
 }
 
 html,
@@ -46,7 +60,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Hide scrollbars globally while preserving scrolling */
+/* Hide scrollbars globally while preserving smooth scrolling */
 *,
 html,
 body {
@@ -68,74 +82,64 @@ body.neu-body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.dark .text-slate-400 { color: #a3acb9 !important; }
-.dark .text-slate-500 { color: #b4bdca !important; }
+.dark .text-slate-400 { color: #94a3b8 !important; }
+.dark .text-slate-500 { color: #94a3b8 !important; }
 .dark .text-slate-600 { color: #cbd5e1 !important; }
 
+/* Primary Surface Card */
 .neu-card {
   background-color: var(--neu-surface);
   color: var(--neu-text);
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   border: 1px solid var(--neu-border);
-  box-shadow:
-    8px 8px 18px var(--neu-shadow-dark),
-    -8px -8px 18px var(--neu-shadow-light),
-    inset 1px 1px 0 var(--neu-specular);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, background-color 200ms ease;
+  box-shadow: var(--neu-card-shadow);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease, background-color 200ms ease;
 }
 
 .neu-card:hover {
-  box-shadow:
-    10px 10px 22px var(--neu-shadow-dark),
-    -10px -10px 22px var(--neu-shadow-light),
-    inset 1px 1px 0 var(--neu-specular);
+  border-color: var(--neu-border-strong);
+  box-shadow: var(--neu-card-shadow-hover);
 }
 
+/* Compact Surface Card */
 .neu-card-sm {
-  background-color: var(--neu-surface);
-  color: var(--neu-text);
-  border-radius: 1.125rem;
-  border: 1px solid var(--neu-border);
-  box-shadow:
-    5px 5px 12px var(--neu-shadow-dark),
-    -5px -5px 12px var(--neu-shadow-light),
-    inset 1px 1px 0 var(--neu-specular);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, background-color 200ms ease;
-}
-
-.neu-card-sm:hover {
-  transform: translateY(-1.5px);
-}
-
-.neu-inset {
   background-color: var(--neu-surface);
   color: var(--neu-text);
   border-radius: 1rem;
   border: 1px solid var(--neu-border);
-  box-shadow:
-    inset 4px 4px 9px var(--neu-shadow-dark),
-    inset -4px -4px 9px var(--neu-shadow-light);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 180ms ease;
 }
 
-.neu-icon-well {
-  background-color: var(--neu-surface);
+.neu-card-sm:hover {
+  border-color: var(--neu-border-strong);
+  transform: translateY(-1px);
+}
+
+/* Subtle Soft Well / Secondary Container */
+.neu-inset {
+  background-color: var(--neu-inset-bg);
   color: var(--neu-text);
-  border-radius: 0.95rem;
+  border-radius: 0.9rem;
   border: 1px solid var(--neu-border);
-  box-shadow:
-    inset 3px 3px 6px var(--neu-shadow-dark),
-    inset -3px -3px 6px var(--neu-shadow-light);
 }
 
+/* Icon Badge Container */
+.neu-icon-well {
+  background-color: var(--neu-accent-soft);
+  color: var(--neu-accent-soft-text);
+  border-radius: 0.85rem;
+  border: 1px solid var(--neu-accent-soft-border);
+}
+
+/* Form Inputs */
 .neu-input {
   background-color: var(--neu-surface);
   color: var(--neu-text);
-  border-radius: 0.95rem;
-  border: 1px solid var(--neu-border);
-  box-shadow:
-    inset 3px 3px 7px var(--neu-shadow-dark),
-    inset -3px -3px 7px var(--neu-shadow-light);
-  transition: box-shadow 0.15s ease, outline 0.15s ease;
+  border-radius: 0.85rem;
+  border: 1px solid var(--neu-border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .neu-input::placeholder {
@@ -143,93 +147,95 @@ body.neu-body {
 }
 
 .neu-input:focus {
-  outline: 2px solid var(--neu-accent);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--neu-accent);
+  box-shadow: 0 0 0 3px var(--neu-ring);
 }
 
 .dark select.neu-input option {
-  background-color: #161920;
+  background-color: #0f172a;
   color: #f8fafc;
 }
 
+/* Secondary / Neutral Button */
 .neu-btn {
   background-color: var(--neu-surface);
-  color: var(--neu-text);
-  border-radius: 0.95rem;
+  color: var(--neu-text-secondary);
+  border-radius: 0.85rem;
   border: 1px solid var(--neu-border);
-  box-shadow:
-    4px 4px 10px var(--neu-shadow-dark),
-    -4px -4px 10px var(--neu-shadow-light),
-    inset 1px 1px 0 var(--neu-specular);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 140ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
   cursor: pointer;
 }
 
 .neu-btn:hover {
-  transform: translateY(-1.5px);
+  background-color: var(--neu-surface-alt);
+  border-color: var(--neu-border-strong);
+  color: var(--neu-text);
+  transform: translateY(-1px);
 }
 
 .neu-btn:active {
-  transform: translateY(0) scale(0.97);
-  box-shadow:
-    inset 3px 3px 7px var(--neu-shadow-dark),
-    inset -3px -3px 7px var(--neu-shadow-light);
+  transform: translateY(0) scale(0.98);
 }
 
+/* Primary Brand Button (Refined Emerald) */
 .neu-btn-primary {
-  background: linear-gradient(145deg, #1b1e26, #0b0d11);
-  color: #ffffff;
-  border-radius: 0.95rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    5px 5px 12px var(--neu-shadow-dark),
-    -3px -3px 9px var(--neu-shadow-light);
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease, box-shadow 180ms ease;
+  background-color: var(--neu-accent);
+  color: var(--neu-accent-fg);
+  border-radius: 0.85rem;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(4, 120, 87, 0.18), 0 4px 12px -4px rgba(4, 120, 87, 0.28);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, box-shadow 180ms ease;
   cursor: pointer;
 }
 
-.dark .neu-btn-primary {
-  background: linear-gradient(145deg, #ffffff, #e2e6ee);
-  color: #0f1115;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-}
-
 .neu-btn-primary:hover {
-  opacity: 0.93;
-  transform: translateY(-1.5px);
+  background-color: var(--neu-accent-hover);
+  box-shadow: 0 4px 14px -4px rgba(4, 120, 87, 0.38);
+  transform: translateY(-1px);
 }
 
 .neu-btn-primary:active {
-  transform: translateY(0) scale(0.97);
+  transform: translateY(0) scale(0.98);
 }
 
+/* Filter & Toggle Pills */
 .neu-pill {
-  background-color: var(--neu-surface);
+  background-color: var(--neu-surface-alt);
   color: var(--neu-text-secondary);
   border-radius: 9999px;
   border: 1px solid var(--neu-border);
-  box-shadow:
-    3px 3px 7px var(--neu-shadow-dark),
-    -3px -3px 7px var(--neu-shadow-light);
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease, border-color 160ms ease;
   cursor: pointer;
 }
 
 .neu-pill:hover {
+  border-color: var(--neu-border-strong);
+  color: var(--neu-text);
   transform: translateY(-1px);
 }
 
 .neu-pill:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .neu-pill.active {
-  background: var(--neu-accent);
+  background-color: var(--neu-accent);
   color: var(--neu-accent-fg);
   font-weight: 700;
-  border-color: transparent;
+  border-color: var(--neu-accent);
 }
 
+/* Soft Emerald Highlight Pill (Portfolio Signature) */
+.emerald-soft-badge {
+  background-color: var(--neu-accent-soft);
+  color: var(--neu-accent-soft-text);
+  border: 1px solid var(--neu-accent-soft-border);
+  border-radius: 9999px;
+}
+
+/* Progress Bar Fill */
 .neu-progress-fill {
   background-color: var(--neu-accent);
   transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -239,58 +245,91 @@ body.neu-body {
   color: var(--neu-accent);
 }
 
+/* App Shell Sidebar & Header */
 .neu-sidebar {
   background-color: var(--neu-surface);
   border-right: 1px solid var(--neu-border);
-  box-shadow: 6px 0 18px var(--neu-shadow-dark);
   transition: width 0.22s ease, transform 0.22s ease;
 }
 
 .neu-header {
-  background-color: var(--neu-surface);
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--neu-border);
-  box-shadow: 0 4px 14px var(--neu-shadow-dark);
 }
 
+.dark .neu-header {
+  background-color: rgba(15, 23, 42, 0.9);
+}
+
+/* Sidebar Navigation Links */
 .neu-nav-link {
   color: var(--neu-text-secondary);
-  border-radius: 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid transparent;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .neu-nav-link:hover {
+  background-color: var(--neu-surface-alt);
   color: var(--neu-text);
-  box-shadow:
-    4px 4px 9px var(--neu-shadow-dark),
-    -4px -4px 9px var(--neu-shadow-light);
 }
 
 .neu-nav-link.active {
-  color: var(--neu-text);
+  background-color: var(--neu-accent-soft);
+  border-color: var(--neu-accent-soft-border);
+  color: var(--neu-accent-soft-text);
   font-weight: 700;
-  box-shadow:
-    inset 4px 4px 8px var(--neu-shadow-dark),
-    inset -4px -4px 8px var(--neu-shadow-light);
 }
 
+/* Clean Calm Modal Panel */
 .neu-modal-panel {
   background-color: var(--neu-surface);
   color: var(--neu-text);
-  border-radius: 1.5rem;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 1.25rem;
+  border: 1px solid var(--neu-border);
   box-shadow:
-    0 18px 40px -14px rgba(15, 23, 42, 0.22),
-    0 4px 12px -4px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 20px 44px -16px rgba(15, 23, 42, 0.22),
+    0 6px 16px -6px rgba(15, 23, 42, 0.08);
 }
 
 .dark .neu-modal-panel {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-color: var(--neu-border-strong);
   box-shadow:
-    0 20px 44px -14px rgba(0, 0, 0, 0.52),
-    0 6px 14px -4px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 24px 48px -14px rgba(0, 0, 0, 0.6),
+    0 8px 18px -6px rgba(0, 0, 0, 0.35);
+}
+
+/* Landing Hero Emerald Spotlight Glow (Portfolio Match: emerald-400 at 15%) */
+.hero-spotlight {
+  position: relative;
+}
+
+.hero-spotlight::before {
+  content: "";
+  position: absolute;
+  top: -5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(58rem, 96vw);
+  height: 28rem;
+  background: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.16) 0%, rgba(52, 211, 153, 0.05) 45%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dark .hero-spotlight::before {
+  background: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.12) 0%, rgba(4, 120, 87, 0.05) 48%, transparent 72%);
+}
+
+/* Landing Dark Footer Banner (Portfolio Match: slate-900) */
+.neu-footer-dark {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-radius: 1.5rem;
+  border: 1px solid #1e293b;
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.35);
 }
 
 @media (min-width: 1024px) {
@@ -323,42 +362,47 @@ body.neu-body {
   body.sidebar-collapsed #sidebar .collapsed-only-dot:not(.hidden) { display: block; }
 }
 
-/* FullCalendar Monochrome Neumorphism */
+/* FullCalendar Clean Slate & Emerald */
 .fc {
   color: var(--neu-text);
   --fc-border-color: var(--neu-divider);
   --fc-page-bg-color: transparent;
-  --fc-neutral-bg-color: var(--neu-surface);
-  --fc-list-event-hover-bg-color: rgba(128, 128, 128, 0.1);
+  --fc-neutral-bg-color: var(--neu-surface-alt);
+  --fc-list-event-hover-bg-color: var(--neu-accent-soft);
 }
 .fc .fc-button-primary {
   background-color: var(--neu-surface) !important;
-  color: var(--neu-text) !important;
+  color: var(--neu-text-secondary) !important;
   border: 1px solid var(--neu-border) !important;
-  border-radius: 0.9rem !important;
+  border-radius: 0.75rem !important;
   padding: 0.45rem 0.9rem !important;
-  box-shadow: 4px 4px 9px var(--neu-shadow-dark), -4px -4px 9px var(--neu-shadow-light);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   font-size: 0.78rem !important;
   font-weight: 700 !important;
 }
+.fc .fc-button-primary:hover {
+  background-color: var(--neu-surface-alt) !important;
+  border-color: var(--neu-border-strong) !important;
+  color: var(--neu-text) !important;
+}
 .fc .fc-button-primary.fc-button-active,
 .fc .fc-button-primary:disabled {
-  background: var(--neu-accent) !important;
+  background-color: var(--neu-accent) !important;
   color: var(--neu-accent-fg) !important;
-  border-color: transparent !important;
+  border-color: var(--neu-accent) !important;
   opacity: 1 !important;
 }
 .fc .fc-scrollgrid {
-  border-radius: 1.15rem;
+  border-radius: 1rem;
   overflow: hidden;
   border: 1px solid var(--neu-divider) !important;
 }
 .fc .fc-day-today {
-  background-color: rgba(128, 128, 128, 0.1) !important;
+  background-color: var(--neu-accent-soft) !important;
 }
 .fc .fc-event {
   cursor: pointer;
-  border-radius: 0.75rem !important;
+  border-radius: 0.65rem !important;
   border: none !important;
 }
 
@@ -436,7 +480,7 @@ body.neu-body {
 @keyframes neuModalIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.95);
+    transform: translate3d(0, 18px, 0) scale(0.96);
   }
   to {
     opacity: 1;
@@ -445,7 +489,7 @@ body.neu-body {
 }
 
 .neu-modal-panel {
-  animation: neuModalIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: neuModalIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes neuToastIn {
@@ -465,7 +509,7 @@ body.neu-body {
 
 @keyframes neuFloat {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-6px); }
 }
 
 .neu-float {
@@ -473,9 +517,9 @@ body.neu-body {
 }
 
 .neu-card-lift {
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 200ms ease;
 }
 
 .neu-card-lift:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
 }

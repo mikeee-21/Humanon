@@ -3,6 +3,7 @@
     "name": "Humanon",
     "slug": "humanon",
     "version": "1.0.0",
+    "icon": "./assets/humanon_logo.png",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -13,7 +14,8 @@
     "android": {
       "package": "com.humanon.app",
       "adaptiveIcon": {
-        "backgroundColor": "#eef0f4"
+        "foregroundImage": "./assets/humanon_logo.png",
+        "backgroundColor": "#f8fafc"
       }
     },
     "plugins": [
