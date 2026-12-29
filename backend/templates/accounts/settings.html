@@ -9,6 +9,19 @@
       </div>
     {% endif %}
 
+    {% if user.is_student %}
+      <div class="neu-inset space-y-2 p-4">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Workspace Mode</label>
+        <p class="text-xs text-slate-500">Switch between Academic terminology (Subjects, Classes, Study) and Personal/Work terminology (Categories, Routines, Focus) anytime without losing your data.</p>
+        <select name="account_mode" class="neu-input w-full px-3.5 py-2.5 text-sm font-semibold">
+          <option value="STUDENT" {% if form.account_mode.value == 'STUDENT' %}selected{% endif %}>Student / Academic (Subjects, Class Schedules, Study)</option>
+          <option value="GENERAL" {% if form.account_mode.value == 'GENERAL' %}selected{% endif %}>Personal / Work (Categories, Weekly Routines, Daily Tasks)</option>
+        </select>
+      </div>
+    {% else %}
+      <input type="hidden" name="account_mode" value="{{ user.account_mode }}" />
+    {% endif %}
+
     <div class="grid gap-4 sm:grid-cols-2">
       <div>
         <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Appearance Theme</label>
@@ -28,7 +41,20 @@
     </div>
 
     {% if user.is_student %}
-      <div class="grid gap-4 sm:grid-cols-2">
+      {% if user.is_student %}
+      <div class="neu-inset space-y-2 p-4">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Workspace Mode</label>
+        <p class="text-xs text-slate-500">Switch between Academic terminology (Subjects, Classes, Study) and Personal/Work terminology (Categories, Routines, Focus) anytime without losing your data.</p>
+        <select name="account_mode" class="neu-input w-full px-3.5 py-2.5 text-sm font-semibold">
+          <option value="STUDENT" {% if form.account_mode.value == 'STUDENT' %}selected{% endif %}>Student / Academic (Subjects, Class Schedules, Study)</option>
+          <option value="GENERAL" {% if form.account_mode.value == 'GENERAL' %}selected{% endif %}>Personal / Work (Categories, Weekly Routines, Daily Tasks)</option>
+        </select>
+      </div>
+    {% else %}
+      <input type="hidden" name="account_mode" value="{{ user.account_mode }}" />
+    {% endif %}
+
+    <div class="grid gap-4 sm:grid-cols-2">
         <div>
           <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Reminder Lead Time</label>
           <select name="reminder_hours" class="neu-input w-full px-3.5 py-2.5 text-sm">
@@ -38,7 +64,7 @@
           </select>
         </div>
         <div>
-          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Default Study Minutes</label>
+          <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Default Focus Minutes</label>
           <input type="number" name="default_estimated_minutes" min="5" max="1440" value="{{ form.default_estimated_minutes.value|default:60 }}"
             class="neu-input w-full px-3.5 py-2.5 text-sm" />
         </div>

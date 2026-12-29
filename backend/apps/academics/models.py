@@ -8,6 +8,7 @@ class Subject(models.Model):
     class Semester(models.TextChoices):
         FIRST = "1st Semester", "1st Semester"
         SECOND = "2nd Semester", "2nd Semester"
+        YEAR_ROUND = "Year-Round", "Year-Round / Ongoing"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -91,6 +92,11 @@ class Task(models.Model):
         QUIZ = "QUIZ", "Quiz"
         EXAM = "EXAM", "Exam"
         PROJECT = "PROJECT", "Project"
+        WORK = "WORK", "Work"
+        PERSONAL = "PERSONAL", "Personal"
+        MEETING = "MEETING", "Meeting"
+        ERRAND = "ERRAND", "Errand"
+        HABIT = "HABIT", "Habit / Health"
         OTHERS = "OTHERS", "Others"
 
     class Priority(models.IntegerChoices):
@@ -138,7 +144,7 @@ class Task(models.Model):
         default=Status.PENDING,
         db_index=True,
     )
-    due_date = models.DateTimeField(db_index=True)
+    due_date = models.DateTimeField(null=True, blank=True, db_index=True)
     estimated_minutes = models.PositiveIntegerField(default=0)
     subtasks = models.JSONField(default=list, blank=True)
     recurrence = models.CharField(
@@ -164,7 +170,7 @@ class Task(models.Model):
 
     @property
     def is_overdue(self) -> bool:
-        return self.status != self.Status.COMPLETED and self.due_date < timezone.now()
+        return bool(self.due_date and self.status != self.Status.COMPLETED and self.due_date < timezone.now())
 
     @property
     def subtasks_total(self) -> int:

@@ -1,4 +1,5 @@
 from django.utils import timezone
+from apps.accounts.workspace import get_workspace_labels
 from apps.notifications.models import Notification
 from apps.support.models import SupportTicket
 
@@ -41,4 +42,5 @@ def navigation_context(request):
         "unread_notifications_count": unread_notifications,
         "support_badge_count": support_badge_count,
         "latest_announcement_banner": latest_banner,
+        "ws": get_workspace_labels(user),
     }

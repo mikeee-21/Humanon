@@ -3,8 +3,10 @@ import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollVi
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
 import { ClassSchedule, Subject } from "../../api/types";
+import { useAuth } from "../../auth/AuthContext";
 import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
+import { getWorkspaceLabels } from "../../utils/workspace";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const COLOR_SWATCHES = [
@@ -25,6 +27,8 @@ function fmtTime12(hhmm: string) {
 
 export function SubjectsScreen() {
   const { palette } = useTheme();
+  const { user } = useAuth();
+  const ws = getWorkspaceLabels(user);
   const qc = useQueryClient();
   const [tab, setTab] = useState<"SUBJECTS" | "TIMETABLE">("SUBJECTS");
   const [modalOpen, setModalOpen] = useState(false);
@@ -33,8 +37,8 @@ export function SubjectsScreen() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [instructor, setInstructor] = useState("");
-  const [semester, setSemester] = useState<"1st Semester" | "2nd Semester">("1st Semester");
-  const [color, setColor] = useState("#4f46e5");
+  const [semester, setSemester] = useState<"1st Semester" | "2nd Semester" | "Year-Round">(ws.defaultSemester);
+  const [color, setColor] = useState("#047857");
   const [dayOfWeek, setDayOfWeek] = useState(0);
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:30");
@@ -50,8 +54,8 @@ export function SubjectsScreen() {
     setName("");
     setCode("");
     setInstructor("");
-    setSemester("1st Semester");
-    setColor("#4f46e5");
+    setSemester(ws.defaultSemester);
+    setColor("#047857");
     setDayOfWeek(0);
     setStartTime("09:00");
     setEndTime("10:30");
@@ -68,7 +72,13 @@ export function SubjectsScreen() {
     setName(s.name || "");
     setCode(s.code || "");
     setInstructor(s.instructor || "");
-    setSemester(s.semester === "2nd Semester" ? "2nd Semester" : "1st Semester");
+    setSemester(
+      s.semester === "2nd Semester"
+        ? "2nd Semester"
+        : s.semester === "Year-Round"
+        ? "Year-Round"
+        : "1st Semester"
+    );
     setColor(s.color || "#4f46e5");
     setSlots(
       (s.schedules || []).map((sc) => ({
@@ -136,18 +146,18 @@ export function SubjectsScreen() {
         <View className="flex-row items-center justify-between">
           <View>
             <Text style={{ color: palette.text }} className="text-2xl font-extrabold">
-              Subjects
+              {ws.groupPlural}
             </Text>
             <Text style={{ color: palette.muted }} className="text-xs font-semibold">
-              {subjects.length} subject{subjects.length === 1 ? "" : "s"}
+              {subjects.length} {ws.groupSingular.toLowerCase()}{subjects.length === 1 ? "" : "s"}
             </Text>
           </View>
-          <NeuButton title="+ Add Subject" primary onPress={openAddModal} />
+          <NeuButton title={`+ Add ${ws.groupSingular}`} primary onPress={openAddModal} />
         </View>
 
         <View className="flex-row gap-2">
-          <NeuPill label="Subjects" active={tab === "SUBJECTS"} onPress={() => setTab("SUBJECTS")} />
-          <NeuPill label="Weekly Timetable" active={tab === "TIMETABLE"} onPress={() => setTab("TIMETABLE")} />
+          <NeuPill label={ws.groupPlural} active={tab === "SUBJECTS"} onPress={() => setTab("SUBJECTS")} />
+          <NeuPill label={ws.scheduleTab} active={tab === "TIMETABLE"} onPress={() => setTab("TIMETABLE")} />
         </View>
 
         {tab === "SUBJECTS" ? (
@@ -296,23 +306,29 @@ export function SubjectsScreen() {
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}>
             <NeuCard animated={false} className="gap-3.5 rounded-b-none p-6">
               <Text style={{ color: palette.text }} className="text-lg font-extrabold">
-                {editingId ? "Edit Subject" : "Add Subject"}
+                {editingId ? `Edit ${ws.groupSingular}` : `Add ${ws.groupSingular}`}
               </Text>
-              <NeuInput label="Subject Name" value={name} onChangeText={setName} placeholder="e.g., Web Systems" />
+              <NeuInput
+                label={`${ws.groupSingular} Name`}
+                value={name}
+                onChangeText={setName}
+                placeholder={ws.isGeneral ? "e.g., Work Projects" : "e.g., Web Systems"}
+              />
               <View className="flex-row gap-2">
                 <View className="flex-1">
-                  <NeuInput label="Code (Optional)" value={code} onChangeText={setCode} placeholder="e.g., IT-302" />
+                  <NeuInput label={ws.isGeneral ? "Tag (Optional)" : "Code (Optional)"} value={code} onChangeText={setCode} placeholder={ws.isGeneral ? "WORK" : "IT-302"} />
                 </View>
                 <View className="flex-1">
-                  <NeuInput label="Instructor" value={instructor} onChangeText={setInstructor} placeholder="Prof. Reyes" />
+                  <NeuInput label={ws.isGeneral ? "Team / Lead" : "Instructor"} value={instructor} onChangeText={setInstructor} placeholder={ws.isGeneral ? "Optional" : "Prof. Reyes"} />
                 </View>
               </View>
 
               <View className="gap-1.5">
                 <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
-                  Semester
+                  {ws.isGeneral ? "Schedule Scope" : "Semester"}
                 </Text>
-                <View className="flex-row gap-2">
+                <View className="flex-row flex-wrap gap-2">
+                  <NeuPill label="Year-Round" active={semester === "Year-Round"} onPress={() => setSemester("Year-Round")} />
                   <NeuPill label="1st Semester" active={semester === "1st Semester"} onPress={() => setSemester("1st Semester")} />
                   <NeuPill label="2nd Semester" active={semester === "2nd Semester"} onPress={() => setSemester("2nd Semester")} />
                 </View>
@@ -406,7 +422,7 @@ export function SubjectsScreen() {
               <View className="flex-row gap-3 pt-1">
                 <NeuButton title="Cancel" onPress={() => setModalOpen(false)} className="flex-1" />
                 <NeuButton
-                  title={editingId ? "Update Subject" : "Save Subject"}
+                  title={editingId ? `Update ${ws.groupSingular}` : `Save ${ws.groupSingular}`}
                   primary
                   loading={saveMutation.isPending}
                   onPress={() => {

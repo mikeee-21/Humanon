@@ -7,6 +7,10 @@ class User(AbstractUser):
         STUDENT = "STUDENT", "Student"
         ADMIN = "ADMIN", "Admin"
 
+    class AccountMode(models.TextChoices):
+        STUDENT = "STUDENT", "Student / Academic"
+        GENERAL = "GENERAL", "Personal / Work"
+
     class Theme(models.TextChoices):
         LIGHT = "light", "Light"
         DARK = "dark", "Dark"
@@ -22,10 +26,17 @@ class User(AbstractUser):
         default=Role.STUDENT,
         db_index=True,
     )
+    account_mode = models.CharField(
+        max_length=20,
+        choices=AccountMode.choices,
+        default=AccountMode.STUDENT,
+        db_index=True,
+    )
 
-    # Academic profile (used for targeted admin announcements & student analytics)
+    # Academic & Personal/Work profile (used for targeted announcements & workspace personalization)
     course = models.CharField(max_length=100, blank=True, default="")
     year_level = models.CharField(max_length=50, blank=True, default="")
+    occupation = models.CharField(max_length=100, blank=True, default="")
 
     # Preferences & Settings
     theme = models.CharField(max_length=20, choices=Theme.choices, default=Theme.LIGHT)
@@ -59,6 +70,10 @@ class User(AbstractUser):
     @property
     def is_student(self) -> bool:
         return self.role == self.Role.STUDENT
+
+    @property
+    def is_general_mode(self) -> bool:
+        return self.account_mode == self.AccountMode.GENERAL
 
     @property
     def is_admin_role(self) -> bool:

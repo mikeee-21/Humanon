@@ -24,12 +24,12 @@ def get_student_analytics_summary(user: User) -> dict:
         total=Count("id"),
         completed=Count("id", filter=Q(status=Task.Status.COMPLETED)),
         active=Count("id", filter=~Q(status=Task.Status.COMPLETED)),
-        overdue=Count("id", filter=~Q(status=Task.Status.COMPLETED) & Q(due_date__lt=now)),
+        overdue=Count("id", filter=~Q(status=Task.Status.COMPLETED) & Q(due_date__isnull=False) & Q(due_date__lt=now)),
         on_time=Count(
             "id",
             filter=Q(status=Task.Status.COMPLETED)
             & Q(completed_at__isnull=False)
-            & Q(completed_at__lte=F("due_date")),
+            & (Q(due_date__isnull=True) | Q(completed_at__lte=F("due_date"))),
         ),
     )
 

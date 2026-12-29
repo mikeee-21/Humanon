@@ -2,9 +2,13 @@
 {% block content %}
 <div class="flex flex-wrap items-center justify-between gap-3">
   <div class="flex flex-wrap gap-2">
-    <a href="?status=ALL" class="neu-pill {% if status_filter == 'ALL' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">All ({{ counts.ALL }})</a>
-    <a href="?status=ACTIVE" class="neu-pill {% if status_filter == 'ACTIVE' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Active ({{ counts.ACTIVE }})</a>
-    <a href="?status=DEACTIVATED" class="neu-pill {% if status_filter == 'DEACTIVATED' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Deactivated ({{ counts.DEACTIVATED }})</a>
+    <a href="?status=ALL&mode={{ mode_filter }}" class="neu-pill {% if status_filter == 'ALL' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">All ({{ counts.ALL }})</a>
+    <a href="?status=ACTIVE&mode={{ mode_filter }}" class="neu-pill {% if status_filter == 'ACTIVE' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Active ({{ counts.ACTIVE }})</a>
+    <a href="?status=DEACTIVATED&mode={{ mode_filter }}" class="neu-pill {% if status_filter == 'DEACTIVATED' %}active{% endif %} px-3.5 py-1.5 text-xs font-bold">Deactivated ({{ counts.DEACTIVATED }})</a>
+    <span class="mx-1 hidden h-6 w-px bg-slate-200 dark:bg-slate-700 sm:inline-block"></span>
+    <a href="?status={{ status_filter }}&mode=ALL" class="neu-pill {% if mode_filter == 'ALL' %}active{% endif %} px-3 py-1.5 text-xs font-bold">All Modes</a>
+    <a href="?status={{ status_filter }}&mode=STUDENT" class="neu-pill {% if mode_filter == 'STUDENT' %}active{% endif %} px-3 py-1.5 text-xs font-bold">Student ({{ counts.STUDENT }})</a>
+    <a href="?status={{ status_filter }}&mode=GENERAL" class="neu-pill {% if mode_filter == 'GENERAL' %}active{% endif %} px-3 py-1.5 text-xs font-bold">Personal / Work ({{ counts.GENERAL }})</a>
   </div>
   <a href="{% url 'admin_console:users_export_csv' %}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">
     <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Export CSV</span>
@@ -13,12 +17,13 @@
 
 <form method="get" class="neu-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
   <input type="hidden" name="status" value="{{ status_filter }}" />
-  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, username, email, or course..." class="neu-input px-3.5 py-2 text-sm lg:col-span-7" />
+  <input type="hidden" name="mode" value="{{ mode_filter }}" />
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, username, email, course, or occupation..." class="neu-input px-3.5 py-2 text-sm lg:col-span-7" />
   <select name="sort" onchange="this.form.submit()" class="neu-input px-3 py-2 text-sm lg:col-span-4">
     <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Sort by Newest</option>
     <option value="name" {% if sort == 'name' %}selected{% endif %}>Sort by Name (A–Z)</option>
     <option value="tasks" {% if sort == 'tasks' %}selected{% endif %}>Most Tasks First</option>
-    <option value="focus" {% if sort == 'focus' %}selected{% endif %}>Most Study Time First</option>
+    <option value="focus" {% if sort == 'focus' %}selected{% endif %}>Most Focus Time First</option>
   </select>
   <a href="{% url 'admin_console:users' %}" class="neu-btn flex items-center justify-center px-3 py-2 text-xs font-bold lg:col-span-1">Clear</a>
 </form>
@@ -41,15 +46,20 @@
               <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {% if u.is_active %}bg-emerald-500/15 text-emerald-600 dark:text-emerald-400{% else %}bg-rose-500/15 text-rose-600 dark:text-rose-400{% endif %}">
                 {% if u.is_active %}ACTIVE{% else %}DEACTIVATED{% endif %}
               </span>
-              {% if u.course or u.year_level %}
+              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold {% if u.account_mode == 'GENERAL' %}bg-sky-500/15 text-sky-700 dark:text-sky-300{% else %}bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200{% endif %}">
+                {% if u.account_mode == 'GENERAL' %}Personal / Work{% else %}Student{% endif %}
+              </span>
+              {% if u.account_mode == 'GENERAL' and u.occupation %}
+                <span class="neu-pill px-2.5 py-0.5 text-[10px] font-semibold">{{ u.occupation }}</span>
+              {% elif u.course or u.year_level %}
                 <span class="neu-pill px-2.5 py-0.5 text-[10px] font-semibold">{{ u.course }} {{ u.year_level }}</span>
               {% endif %}
             </div>
             <div class="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
               <span class="neu-inset px-2.5 py-1">{{ u.email }}</span>
               <span class="neu-inset px-2.5 py-1">{{ u.task_count }} tasks ({{ u.completed_count }} done)</span>
-              <span class="neu-inset px-2.5 py-1">{{ u.subject_count }} subjects</span>
-              <span class="neu-inset px-2.5 py-1">{{ u.focus_minutes }}m studied</span>
+              <span class="neu-inset px-2.5 py-1">{{ u.subject_count }} {% if u.account_mode == 'GENERAL' %}categories{% else %}subjects{% endif %}</span>
+              <span class="neu-inset px-2.5 py-1">{{ u.focus_minutes }}m focused</span>
             </div>
           </div>
         </div>
@@ -66,7 +76,7 @@
       </div>
     </div>
   {% empty %}
-    <div class="neu-card p-10 text-center text-sm text-slate-500">No student accounts found.</div>
+    <div class="neu-card p-10 text-center text-sm text-slate-500">No user accounts found.</div>
   {% endfor %}
 </div>
 
@@ -74,7 +84,7 @@
 <div id="deact-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 p-4 backdrop-blur-xs dark:bg-black/55">
   <form id="deact-form" method="post" class="neu-modal-panel w-full max-w-sm space-y-4 p-6">
     {% csrf_token %}
-    <h3 class="text-base font-extrabold">Deactivate Student Account</h3>
+    <h3 class="text-base font-extrabold">Deactivate User Account</h3>
     <p id="deact-label" class="text-xs text-slate-500"></p>
     <div>
       <label class="mb-1 block text-xs font-bold uppercase text-slate-500">Reason (Required)</label>

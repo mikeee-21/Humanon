@@ -34,7 +34,7 @@
           <img src="{% static 'images/humanon_logo.png' %}?v=2" alt="Humanon Logo" class="h-10 w-10 shrink-0 object-contain drop-shadow-sm" />
           <div class="brand-text truncate">
             <p class="text-base font-extrabold tracking-tight">Humanon</p>
-            <p class="text-[11px] font-medium text-slate-500">{% if user.is_admin_role %}Admin Console{% else %}Study &amp; Task Hub{% endif %}</p>
+            <p class="text-[11px] font-medium text-slate-500">{% if user.is_admin_role %}Admin Console{% else %}{{ ws.brand_tagline|default:"Study & Task Hub" }}{% endif %}</p>
           </div>
         </a>
         <button id="sidebar-collapse-btn" type="button" title="Collapse or expand sidebar" aria-label="Collapse or expand sidebar"
@@ -88,7 +88,7 @@
                 <i data-lucide="check-square" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">My Tasks</span>
               </a>
               <a href="{% url 'academics:subjects' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/subjects' in path %}active{% endif %}">
-                <i data-lucide="book-open" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Subjects</span>
+                <i data-lucide="book-open" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">{{ ws.group_nav|default:"Subjects" }}</span>
               </a>
               <a href="{% url 'academics:focus' %}" class="neu-nav-link flex items-center gap-3 px-3.5 py-2.5 text-sm {% if '/focus' in path %}active{% endif %}">
                 <i data-lucide="timer" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Focus Timer</span>
@@ -101,7 +101,7 @@
               </a>
               <a href="{% url 'support:student_support' %}" class="neu-nav-link relative flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm {% if '/support' in path %}active{% endif %}">
                 <span class="flex items-center gap-3 min-w-0">
-                  <i data-lucide="circle-help" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">Student Support</span>
+                  <i data-lucide="circle-help" class="h-[18px] w-[18px] shrink-0"></i><span class="sidebar-label truncate">{{ ws.support_nav|default:"Student Support" }}</span>
                 </span>
                 {% if support_badge_count %}
                   <span class="sidebar-label rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">{{ support_badge_count }}</span>
@@ -177,7 +177,7 @@
               <div class="border-b border-slate-300/30 px-4 py-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <p class="truncate text-xs font-bold">{{ user.username }}</p>
-                  <span class="neu-pill px-2 py-0.5 text-[9px] font-extrabold">{{ user.role }}</span>
+                  <span class="neu-pill px-2 py-0.5 text-[9px] font-extrabold">{% if user.is_admin_role %}ADMIN{% else %}{{ ws.mode_label|default:"Student" }}{% endif %}</span>
                 </div>
                 <p class="truncate text-[11px] text-slate-500">{{ user.email }}</p>
               </div>

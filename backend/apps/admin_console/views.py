@@ -86,6 +86,7 @@ def dashboard_view(request):
 @admin_role_required
 def users_view(request):
     status_filter = request.GET.get("status", "ALL").upper()
+    mode_filter = request.GET.get("mode", "ALL").upper()
     q = request.GET.get("q", "").strip()
     sort = request.GET.get("sort", "newest").strip()
 
@@ -102,12 +103,17 @@ def users_view(request):
     all_count = base_qs.count()
     active_count = base_qs.filter(is_active=True).count()
     deactivated_count = all_count - active_count
+    student_mode_count = base_qs.filter(account_mode=User.AccountMode.STUDENT).count()
+    general_mode_count = base_qs.filter(account_mode=User.AccountMode.GENERAL).count()
 
     qs = base_qs
     if status_filter == "ACTIVE":
         qs = qs.filter(is_active=True)
     elif status_filter == "DEACTIVATED":
         qs = qs.filter(is_active=False)
+
+    if mode_filter in (User.AccountMode.STUDENT, User.AccountMode.GENERAL):
+        qs = qs.filter(account_mode=mode_filter)
 
     if q:
         qs = qs.filter(
@@ -116,6 +122,7 @@ def users_view(request):
             | Q(first_name__icontains=q)
             | Q(last_name__icontains=q)
             | Q(course__icontains=q)
+            | Q(occupation__icontains=q)
         )
 
     focus_map = dict(
@@ -146,13 +153,20 @@ def users_view(request):
         "admin_console/users.html",
         {
             "page_title": "User Management",
-            "page_subtitle": "View student accounts, academic info, and manage account access",
+            "page_subtitle": "View all Student and Personal / Work accounts and manage access",
             "users": page_obj.object_list,
             "page_obj": page_obj,
             "status_filter": status_filter,
+            "mode_filter": mode_filter,
             "q": q,
             "sort": sort,
-            "counts": {"ALL": all_count, "ACTIVE": active_count, "DEACTIVATED": deactivated_count},
+            "counts": {
+                "ALL": all_count,
+                "ACTIVE": active_count,
+                "DEACTIVATED": deactivated_count,
+                "STUDENT": student_mode_count,
+                "GENERAL": general_mode_count,
+            },
         },
     )
 
@@ -213,16 +227,18 @@ def users_export_csv(request):
     )
 
     response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = 'attachment; filename="humanon-students.csv"'
+    response["Content-Disposition"] = 'attachment; filename="humanon-users.csv"'
     writer = csv.writer(response)
-    writer.writerow(["Name", "Username", "Email", "Course", "Year Level", "Status", "Tasks", "Completed", "Subjects", "Focus Minutes"])
+    writer.writerow(["Name", "Username", "Email", "Account Mode", "Course", "Year Level", "Occupation", "Status", "Tasks", "Completed", "Spaces/Subjects", "Focus Minutes"])
     for u in students:
         writer.writerow([
             u.display_name,
             u.username,
             u.email,
+            u.get_account_mode_display(),
             u.course,
             u.year_level,
+            u.occupation,
             "ACTIVE" if u.is_active else "DEACTIVATED",
             u.task_count,
             u.completed_count,
@@ -312,6 +328,9 @@ def announcement_save_view(request):
     title = request.POST.get("title", "").strip()[:160]
     body = request.POST.get("body", "").strip()
     level = request.POST.get("level", Announcement.Level.INFO)
+    target_mode = request.POST.get("target_mode", "").strip().upper()
+    if target_mode not in ("", "STUDENT", "GENERAL"):
+        target_mode = ""
     target_course = normalize_audience_label(request.POST.get("target_course", ""))[:100]
     target_year_level = normalize_audience_label(request.POST.get("target_year_level", ""))[:50]
     publish_at = _parse_optional_dt(request.POST.get("publish_at", "").strip())
@@ -335,6 +354,7 @@ def announcement_save_view(request):
         ann.title = title
         ann.body = body
         ann.level = level
+        ann.target_mode = target_mode
         ann.target_course = target_course
         ann.target_year_level = target_year_level
         ann.publish_at = publish_at
@@ -358,6 +378,7 @@ def announcement_save_view(request):
             title=title,
             body=body,
             level=level,
+            target_mode=target_mode,
             is_active=True,
             publish_at=publish_at,
             expires_at=expires_at,

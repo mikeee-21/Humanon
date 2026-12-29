@@ -30,6 +30,8 @@ TIME_12H_RE = re.compile(r"^(\d{1,2}):(\d{2})\s*(AM|PM)$", re.IGNORECASE)
 
 def normalize_semester(value: str) -> str:
     s = str(value or "").strip().lower()
+    if "year" in s or "ongoing" in s or "general" in s:
+        return Subject.Semester.YEAR_ROUND
     return Subject.Semester.SECOND if "2" in s else Subject.Semester.FIRST
 
 
@@ -223,6 +225,7 @@ def spawn_next_recurring_task(task: Task) -> Task | None:
     if not task.recurrence or task.recurrence == Task.Recurrence.NONE:
         return None
     reset_subs = [{**s, "done": False} for s in (task.subtasks or []) if isinstance(s, dict)]
+    base_due = task.due_date or timezone.now()
     return Task.objects.create(
         user=task.user,
         subject=task.subject,
@@ -231,7 +234,7 @@ def spawn_next_recurring_task(task: Task) -> Task | None:
         task_type=task.task_type,
         priority=task.priority,
         status=Task.Status.PENDING,
-        due_date=compute_next_due_date(task.due_date, task.recurrence),
+        due_date=compute_next_due_date(base_due, task.recurrence),
         estimated_minutes=task.estimated_minutes,
         subtasks=reset_subs,
         recurrence=task.recurrence,
@@ -257,13 +260,18 @@ def update_task_status(task: Task, new_status: str) -> tuple[Task, bool]:
 
 
 def get_study_suggestions(user, limit: int = 4) -> list[Task]:
-    """Rank active tasks by urgency: due_date minus (priority * 12 hours)."""
+    """Rank active tasks by urgency: due_date minus (priority * 12 hours); undated tasks follow by priority."""
     active = list(
         Task.objects.filter(user=user)
         .exclude(status=Task.Status.COMPLETED)
         .select_related("subject")
     )
-    active.sort(key=lambda t: t.due_date.timestamp() - (t.priority * 12 * 3600))
+    far_future = (timezone.now() + timedelta(days=3650)).timestamp()
+    active.sort(
+        key=lambda t: (
+            (t.due_date.timestamp() if t.due_date else far_future) - (t.priority * 12 * 3600)
+        )
+    )
     return active[:limit]
 
 

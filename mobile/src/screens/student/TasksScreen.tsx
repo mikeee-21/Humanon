@@ -6,14 +6,7 @@ import { Subject, Subtask, Task } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen, PriorityBadge } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
-
-const TASK_TYPES: Array<{ value: Task["task_type"]; label: string }> = [
-  { value: "ASSIGNMENT", label: "Assignment" },
-  { value: "QUIZ", label: "Quiz" },
-  { value: "EXAM", label: "Exam" },
-  { value: "PROJECT", label: "Project" },
-  { value: "OTHERS", label: "Others" },
-];
+import { getWorkspaceLabels } from "../../utils/workspace";
 
 const STATUS_OPTIONS: Array<{ value: Task["status"]; label: string }> = [
   { value: "PENDING", label: "To Do" },
@@ -41,6 +34,7 @@ function toLocalDateTimeInput(iso?: string): string {
 export function TasksScreen() {
   const { palette } = useTheme();
   const { user } = useAuth();
+  const ws = getWorkspaceLabels(user);
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "IN_PROGRESS" | "OVERDUE" | "COMPLETED" | "TRASH">("ALL");
   const [sort, setSort] = useState<"due_date" | "-priority" | "priority">("due_date");
@@ -51,9 +45,10 @@ export function TasksScreen() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [taskType, setTaskType] = useState<Task["task_type"]>("ASSIGNMENT");
+  const [taskType, setTaskType] = useState<Task["task_type"]>(ws.defaultTaskType);
   const [status, setStatus] = useState<Task["status"]>("PENDING");
   const [dueDate, setDueDate] = useState(() => toLocalDateTimeInput());
+  const [noDeadline, setNoDeadline] = useState(false);
   const [priority, setPriority] = useState<1 | 2 | 3>(2);
   const [recurrence, setRecurrence] = useState<Task["recurrence"]>("NONE");
   const [selectedSubject, setSelectedSubject] = useState<number | null>(null);
@@ -83,9 +78,10 @@ export function TasksScreen() {
     setEditingId(null);
     setTitle("");
     setDescription("");
-    setTaskType("ASSIGNMENT");
+    setTaskType(ws.defaultTaskType);
     setStatus("PENDING");
     setDueDate(toLocalDateTimeInput());
+    setNoDeadline(false);
     setPriority(2);
     setRecurrence("NONE");
     setSelectedSubject(null);
@@ -104,9 +100,15 @@ export function TasksScreen() {
     setEditingId(t.id);
     setTitle(t.title || "");
     setDescription(t.description || "");
-    setTaskType(t.task_type || "ASSIGNMENT");
+    setTaskType(t.task_type || ws.defaultTaskType);
     setStatus(t.status || "PENDING");
-    setDueDate(toLocalDateTimeInput(t.due_date));
+    if (t.due_date) {
+      setNoDeadline(false);
+      setDueDate(toLocalDateTimeInput(t.due_date));
+    } else {
+      setNoDeadline(true);
+      setDueDate("");
+    }
     setPriority(t.priority || 2);
     setRecurrence(t.recurrence || "NONE");
     setSelectedSubject(t.subject ?? null);
@@ -142,11 +144,27 @@ export function TasksScreen() {
     });
   };
 
+  const setQuickDue = (offsetDays: number | null) => {
+    if (offsetDays === null) {
+      setNoDeadline(true);
+      setDueDate("");
+      return;
+    }
+    setNoDeadline(false);
+    const d = new Date(Date.now() + offsetDays * 24 * 3600 * 1000);
+    d.setHours(17, 0, 0, 0);
+    setDueDate(toLocalDateTimeInput(d.toISOString()));
+  };
+
   const saveMutation = useMutation({
     mutationFn: () => {
-      const parsedDue = new Date(dueDate);
-      if (Number.isNaN(parsedDue.getTime())) {
-        throw new Error("Invalid due date format. Use YYYY-MM-DDTHH:MM.");
+      let dueIso: string | null = null;
+      if (!noDeadline && dueDate.trim()) {
+        const parsedDue = new Date(dueDate.trim());
+        if (Number.isNaN(parsedDue.getTime())) {
+          throw new Error("Invalid due date format. Use YYYY-MM-DDTHH:MM or tap a quick date chip.");
+        }
+        dueIso = parsedDue.toISOString();
       }
       const hrs = Math.max(0, Math.min(24, Number(estHours) || 0));
       const mins = Math.max(0, Math.min(59, Number(estMinutes) || 0));
@@ -162,7 +180,7 @@ export function TasksScreen() {
         recurrence,
         estimated_minutes: totalEstimated,
         subtasks,
-        due_date: parsedDue.toISOString(),
+        due_date: dueIso,
       };
       return editingId
         ? apiRequest(`/tasks/${editingId}/`, { method: "PUT", body: JSON.stringify(payload) })
@@ -245,7 +263,7 @@ export function TasksScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             <NeuPill label="Sort: Due" active={sort === "due_date"} onPress={() => setSort("due_date")} />
             <NeuPill label="Sort: High Prio" active={sort === "-priority"} onPress={() => setSort("-priority")} />
-            <NeuPill label="All Subjects" active={subjectFilter === null} onPress={() => setSubjectFilter(null)} />
+            <NeuPill label={`All ${ws.groupPlural}`} active={subjectFilter === null} onPress={() => setSubjectFilter(null)} />
             {subjects.map((s) => (
               <NeuPill
                 key={s.id}
@@ -308,7 +326,7 @@ export function TasksScreen() {
               </View>
 
               <Text style={{ color: t.is_overdue ? "#e11d48" : palette.muted }} className="text-xs font-semibold">
-                Due {new Date(t.due_date).toLocaleString()}
+                {t.due_date ? `Due ${new Date(t.due_date).toLocaleString()}` : "Flexible (No deadline)"}
               </Text>
 
               {t.subtasks_total > 0 ? (
@@ -367,10 +385,10 @@ export function TasksScreen() {
               {subjects.length > 0 ? (
                 <View className="gap-1.5">
                   <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
-                    Subject
+                    {ws.groupSingular}
                   </Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                    <NeuPill label="No Subject" active={selectedSubject === null} onPress={() => setSelectedSubject(null)} />
+                    <NeuPill label={`No ${ws.groupSingular}`} active={selectedSubject === null} onPress={() => setSelectedSubject(null)} />
                     {subjects.map((s) => (
                       <NeuPill key={s.id} label={s.name} active={selectedSubject === s.id} onPress={() => setSelectedSubject(s.id)} />
                     ))}
@@ -380,10 +398,10 @@ export function TasksScreen() {
 
               <View className="gap-1.5">
                 <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
-                  Category
+                  Task Type
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                  {TASK_TYPES.map((opt) => (
+                  {ws.taskTypes.map((opt) => (
                     <NeuPill key={opt.value} label={opt.label} active={taskType === opt.value} onPress={() => setTaskType(opt.value)} />
                   ))}
                 </ScrollView>
@@ -455,12 +473,27 @@ export function TasksScreen() {
                 </View>
               </NeuInset>
 
-              <NeuInput
-                label="Due Date & Time (YYYY-MM-DDTHH:MM)"
-                value={dueDate}
-                onChangeText={setDueDate}
-                placeholder="2026-12-30T17:00"
-              />
+              <View className="gap-2">
+                <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+                  Due Date &amp; Time (Optional)
+                </Text>
+                <View className="flex-row flex-wrap gap-1.5">
+                  <NeuPill label="Today 5 PM" active={false} onPress={() => setQuickDue(0)} />
+                  <NeuPill label="Tomorrow" active={false} onPress={() => setQuickDue(1)} />
+                  <NeuPill label="+7 Days" active={false} onPress={() => setQuickDue(7)} />
+                  <NeuPill label="No Deadline" active={noDeadline} onPress={() => setQuickDue(null)} />
+                </View>
+                {!noDeadline ? (
+                  <NeuInput
+                    value={dueDate}
+                    onChangeText={(v) => {
+                      setNoDeadline(false);
+                      setDueDate(v);
+                    }}
+                    placeholder="2026-12-30T17:00"
+                  />
+                ) : null}
+              </View>
 
               <View className="gap-1.5">
                 <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">

@@ -51,16 +51,26 @@ class LoginForm(forms.Form):
 
 
 class RegisterForm(forms.Form):
+    account_mode = forms.ChoiceField(
+        choices=User.AccountMode.choices,
+        required=False,
+        initial=User.AccountMode.STUDENT,
+    )
     first_name = forms.CharField(max_length=60)
     middle_name = forms.CharField(max_length=60, required=False)
     last_name = forms.CharField(max_length=60)
     date_of_birth = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     course = forms.CharField(max_length=100, required=False)
     year_level = forms.CharField(max_length=50, required=False)
+    occupation = forms.CharField(max_length=100, required=False)
     username = forms.CharField(max_length=30)
     email = forms.EmailField(max_length=150)
     password = forms.CharField(widget=forms.PasswordInput)
     confirm_password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean_account_mode(self):
+        v = (self.cleaned_data.get("account_mode") or User.AccountMode.STUDENT).upper()
+        return v if v in (User.AccountMode.STUDENT, User.AccountMode.GENERAL) else User.AccountMode.STUDENT
 
     def clean_first_name(self):
         v = self.cleaned_data["first_name"].strip()
@@ -113,8 +123,10 @@ class ProfileForm(forms.ModelForm):
             "middle_name",
             "last_name",
             "date_of_birth",
+            "account_mode",
             "course",
             "year_level",
+            "occupation",
             "username",
             "email",
         ]
@@ -177,6 +189,7 @@ class SettingsForm(forms.ModelForm):
     class Meta:
         model = User
         fields = [
+            "account_mode",
             "theme",
             "enable_reminders",
             "reminder_hours",

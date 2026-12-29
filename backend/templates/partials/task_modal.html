@@ -27,22 +27,40 @@
 
       <div class="grid gap-3.5 sm:grid-cols-2">
         <div>
-          <label for="modal-subject-select" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject</label>
+          <label for="modal-subject-select" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_singular|default:"Subject" }}</label>
           <select name="subject_id" id="modal-subject-select" class="neu-input w-full px-3.5 py-2.5 text-sm">
-            <option value="">No Subject</option>
+            <option value="">No {{ ws.group_singular|default:"Subject" }}</option>
             {% for s in all_subjects %}
               <option value="{{ s.id }}">{{ s.name }}{% if s.code %} ({{ s.code }}){% endif %}</option>
             {% endfor %}
           </select>
         </div>
         <div>
-          <label for="modal-task-type" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Category</label>
+          <label for="modal-task-type" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Task Type</label>
           <select name="task_type" id="modal-task-type" class="neu-input w-full px-3.5 py-2.5 text-sm">
-            <option value="ASSIGNMENT">Assignment</option>
-            <option value="QUIZ">Quiz</option>
-            <option value="EXAM">Exam</option>
-            <option value="PROJECT">Project</option>
-            <option value="OTHERS">Others</option>
+            {% if ws.is_general %}
+              <option value="WORK">Work</option>
+              <option value="PERSONAL">Personal</option>
+              <option value="MEETING">Meeting</option>
+              <option value="ERRAND">Errand</option>
+              <option value="HABIT">Habit / Health</option>
+              <option value="PROJECT">Project</option>
+              <option value="OTHERS">Others</option>
+              <option value="ASSIGNMENT">Assignment</option>
+              <option value="QUIZ">Quiz</option>
+              <option value="EXAM">Exam</option>
+            {% else %}
+              <option value="ASSIGNMENT">Assignment</option>
+              <option value="QUIZ">Quiz</option>
+              <option value="EXAM">Exam</option>
+              <option value="PROJECT">Project</option>
+              <option value="WORK">Work</option>
+              <option value="PERSONAL">Personal</option>
+              <option value="MEETING">Meeting</option>
+              <option value="ERRAND">Errand</option>
+              <option value="HABIT">Habit / Health</option>
+              <option value="OTHERS">Others</option>
+            {% endif %}
           </select>
         </div>
       </div>
@@ -74,8 +92,16 @@
 
       <div class="grid gap-3.5 sm:grid-cols-2">
         <div>
-          <label for="modal-task-due" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Due Date &amp; Time</label>
-          <input type="datetime-local" name="due_date" id="modal-task-due" required class="neu-input w-full px-3.5 py-2.5 text-sm font-semibold" />
+          <div class="mb-1.5 flex items-center justify-between gap-2">
+            <label for="modal-task-due" class="block text-xs font-bold uppercase tracking-wider text-slate-500">Due Date &amp; Time <span class="font-normal opacity-70">(Optional)</span></label>
+          </div>
+          <input type="datetime-local" name="due_date" id="modal-task-due" class="neu-input w-full px-3.5 py-2.5 text-sm font-semibold" />
+          <div class="mt-1.5 flex flex-wrap gap-1.5">
+            <button type="button" data-quick-due="today" class="neu-pill px-2 py-0.5 text-[10px] font-bold">Today 5 PM</button>
+            <button type="button" data-quick-due="tomorrow" class="neu-pill px-2 py-0.5 text-[10px] font-bold">Tomorrow</button>
+            <button type="button" data-quick-due="week" class="neu-pill px-2 py-0.5 text-[10px] font-bold">+7 Days</button>
+            <button type="button" data-quick-due="none" class="neu-pill px-2 py-0.5 text-[10px] font-bold text-slate-500">No Deadline</button>
+          </div>
         </div>
         <div>
           <label for="modal-task-recurrence" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Repeat Schedule</label>
@@ -181,6 +207,17 @@
         minsEl.value = m % 60;
       });
     });
+    document.querySelectorAll("[data-quick-due]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dueEl = document.getElementById("modal-task-due");
+        const mode = btn.dataset.quickDue;
+        if (mode === "none") { dueEl.value = ""; return; }
+        const offsetDays = mode === "today" ? 0 : mode === "tomorrow" ? 1 : 7;
+        const d = new Date(Date.now() + offsetDays * 24 * 3600 * 1000);
+        const pad = (n) => String(n).padStart(2, "0");
+        dueEl.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T17:00`;
+      });
+    });
 
     const addSub = () => {
       const t = subInput.value.trim();
@@ -215,6 +252,8 @@
     document.getElementById("cancel-task-modal")?.addEventListener("click", closeModal);
     modal?.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
+    const DEFAULT_TASK_TYPE = "{{ ws.default_task_type|default:'ASSIGNMENT'|escapejs }}";
+
     window.openTaskModal = function (task = null, defaultDue = null) {
       const isEdit = Boolean(task && task.id);
       document.getElementById("task-modal-heading").textContent = isEdit ? "Edit Task" : "Add New Task";
@@ -222,7 +261,7 @@
       document.getElementById("modal-task-id").value = isEdit ? task.id : "";
       document.getElementById("modal-task-title").value = task?.title || "";
       document.getElementById("modal-subject-select").value = task?.subjectId || "";
-      document.getElementById("modal-task-type").value = task?.taskType || "ASSIGNMENT";
+      document.getElementById("modal-task-type").value = task?.taskType || DEFAULT_TASK_TYPE;
       document.getElementById("modal-task-recurrence").value = task?.recurrence || "NONE";
       prioInput.value = String(task?.priority || 2);
       statusInput.value = task?.status || "PENDING";
@@ -233,8 +272,8 @@
       minsEl.value = est % 60;
 
       const dueEl = document.getElementById("modal-task-due");
-      if (task?.dueLocal) {
-        dueEl.value = task.dueLocal;
+      if (isEdit) {
+        dueEl.value = task?.dueLocal || "";
       } else if (defaultDue) {
         dueEl.value = defaultDue;
       } else {

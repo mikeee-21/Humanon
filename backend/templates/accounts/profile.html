@@ -44,9 +44,20 @@
         </div>
         {% if user.is_student %}
           <div class="flex items-center justify-between">
-            <span class="text-slate-500">Program / Year</span>
-            <span class="font-bold">{{ user.course|default:"—" }} {% if user.year_level %}&bull; {{ user.year_level }}{% endif %}</span>
+            <span class="text-slate-500">Workspace Mode</span>
+            <span class="font-bold">{{ ws.mode_label|default:"Student / Academic" }}</span>
           </div>
+          {% if user.is_general_mode %}
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Occupation</span>
+              <span class="font-bold">{{ user.occupation|default:"—" }}</span>
+            </div>
+          {% else %}
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Program / Year</span>
+              <span class="font-bold">{{ user.course|default:"—" }} {% if user.year_level %}&bull; {{ user.year_level }}{% endif %}</span>
+            </div>
+          {% endif %}
         {% endif %}
         <div class="flex items-center justify-between">
           <span class="text-slate-500">Status</span>
@@ -94,14 +105,33 @@
           <input type="date" name="date_of_birth" value="{{ form.date_of_birth.value|date:'Y-m-d'|default:form.date_of_birth.value|default:'' }}" class="neu-input w-full px-3.5 py-2 text-sm" />
         </div>
         {% if user.is_student %}
-          <div>
-            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Course / Program</label>
-            <input type="text" name="course" value="{{ form.course.value|default:'' }}" placeholder="e.g., BSIT, BSCS" class="neu-input w-full px-3.5 py-2 text-sm" />
+          <div class="sm:col-span-2">
+            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Workspace Mode</label>
+            <select name="account_mode" class="neu-input w-full px-3.5 py-2 text-sm font-semibold">
+              <option value="STUDENT" {% if form.account_mode.value == 'STUDENT' %}selected{% endif %}>Student / Academic</option>
+              <option value="GENERAL" {% if form.account_mode.value == 'GENERAL' %}selected{% endif %}>Personal / Work</option>
+            </select>
           </div>
-          <div>
-            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Year Level</label>
-            <input type="text" name="year_level" value="{{ form.year_level.value|default:'' }}" placeholder="e.g., 4th Year" class="neu-input w-full px-3.5 py-2 text-sm" />
-          </div>
+          {% if user.is_general_mode %}
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Occupation / Role</label>
+              <input type="text" name="occupation" value="{{ form.occupation.value|default:'' }}" placeholder="e.g., Software Developer, Project Manager" class="neu-input w-full px-3.5 py-2 text-sm" />
+            </div>
+            <input type="hidden" name="course" value="{{ form.course.value|default:'' }}" />
+            <input type="hidden" name="year_level" value="{{ form.year_level.value|default:'' }}" />
+          {% else %}
+            <div>
+              <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Course / Program</label>
+              <input type="text" name="course" value="{{ form.course.value|default:'' }}" placeholder="e.g., BSIT, BSCS" class="neu-input w-full px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Year Level</label>
+              <input type="text" name="year_level" value="{{ form.year_level.value|default:'' }}" placeholder="e.g., 4th Year" class="neu-input w-full px-3.5 py-2 text-sm" />
+            </div>
+            <input type="hidden" name="occupation" value="{{ form.occupation.value|default:'' }}" />
+          {% endif %}
+        {% else %}
+          <input type="hidden" name="account_mode" value="{{ user.account_mode }}" />
         {% endif %}
       </div>
     </div>

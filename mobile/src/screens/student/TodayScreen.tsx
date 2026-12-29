@@ -1,15 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 import { RefreshControl, ScrollView, Text, View, Pressable } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
 import { NeuButton, NeuCard, NeuInset, NeuScreen, PriorityBadge } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
 import { useAuth } from "../../auth/AuthContext";
+import { getWorkspaceLabels } from "../../utils/workspace";
 
 export function TodayScreen({ navigation }: any) {
   const { palette } = useTheme();
   const { user } = useAuth();
+  const ws = getWorkspaceLabels(user);
   const qc = useQueryClient();
+  const [guideDismissed, setGuideDismissed] = useState(false);
 
   const { data, isRefetching, refetch } = useQuery({
     queryKey: ["dashboard"],
@@ -25,6 +28,7 @@ export function TodayScreen({ navigation }: any) {
   });
 
   const stats = data?.stats || {};
+  const onboarding = data?.onboarding || {};
   const todayClasses = data?.today_classes || [];
   const suggestions = data?.suggestions || [];
   const upcoming = data?.upcoming || [];
@@ -50,6 +54,60 @@ export function TodayScreen({ navigation }: any) {
           />
         </View>
 
+        {/* First-Time Getting Started Guide */}
+        {onboarding.show && !guideDismissed ? (
+          <NeuCard
+            className="gap-3"
+            style={{ backgroundColor: palette.accentSoft, borderColor: palette.accentSoftBorder }}
+          >
+            <View className="flex-row items-start justify-between gap-2">
+              <View className="flex-1">
+                <Text style={{ color: palette.accentSoftText }} className="text-[10px] font-extrabold uppercase tracking-wider">
+                  Getting Started &bull; {ws.modeLabel}
+                </Text>
+                <Text style={{ color: palette.text }} className="mt-1 text-sm font-extrabold">
+                  Set up your workspace in 3 quick steps
+                </Text>
+              </View>
+              <Pressable onPress={() => setGuideDismissed(true)}>
+                <Text style={{ color: palette.muted }} className="text-xs font-bold">Dismiss</Text>
+              </Pressable>
+            </View>
+            <View className="gap-2">
+              <Pressable onPress={() => navigation.navigate("SubjectsTab")}>
+                <NeuInset className="flex-row items-center gap-2.5">
+                  <Text style={{ color: palette.accentSoftText }} className="text-xs font-extrabold">
+                    {onboarding.has_groups ? "✓" : "1."}
+                  </Text>
+                  <Text style={{ color: palette.text }} className="flex-1 text-xs font-bold">
+                    Add your first {ws.groupSingular} &amp; weekly time block
+                  </Text>
+                </NeuInset>
+              </Pressable>
+              <Pressable onPress={() => navigation.navigate("TasksTab")}>
+                <NeuInset className="flex-row items-center gap-2.5">
+                  <Text style={{ color: palette.accentSoftText }} className="text-xs font-extrabold">
+                    {onboarding.has_tasks ? "✓" : "2."}
+                  </Text>
+                  <Text style={{ color: palette.text }} className="flex-1 text-xs font-bold">
+                    Create your first task (with or without a deadline)
+                  </Text>
+                </NeuInset>
+              </Pressable>
+              <Pressable onPress={() => navigation.navigate("FocusTab")}>
+                <NeuInset className="flex-row items-center gap-2.5">
+                  <Text style={{ color: palette.accentSoftText }} className="text-xs font-extrabold">
+                    {onboarding.has_focus ? "✓" : "3."}
+                  </Text>
+                  <Text style={{ color: palette.text }} className="flex-1 text-xs font-bold">
+                    Run a timed {ws.focusModeLabel} session
+                  </Text>
+                </NeuInset>
+              </Pressable>
+            </View>
+          </NeuCard>
+        ) : null}
+
         {/* KPI Grid */}
         <View className="flex-row flex-wrap gap-3">
           {[
@@ -73,11 +131,11 @@ export function TodayScreen({ navigation }: any) {
         <NeuCard className="gap-3">
           <View className="flex-row items-center justify-between">
             <Text style={{ color: palette.text }} className="text-base font-extrabold">
-              Today's Classes
+              {ws.todayScheduleHeading}
             </Text>
             <Pressable onPress={() => navigation.navigate("SubjectsTab")}>
               <Text style={{ color: palette.muted }} className="text-xs font-bold">
-                Timetable &rarr;
+                {ws.scheduleTab} &rarr;
               </Text>
             </Pressable>
           </View>
@@ -99,15 +157,15 @@ export function TodayScreen({ navigation }: any) {
             ))
           ) : (
             <Text style={{ color: palette.muted }} className="text-xs">
-              No scheduled classes today.
+              Nothing scheduled for today.
             </Text>
           )}
         </NeuCard>
 
-        {/* What to Study Next */}
+        {/* Up Next / Study Queue */}
         <NeuCard className="gap-3">
           <Text style={{ color: palette.text }} className="text-base font-extrabold">
-            What to Study Next
+            {ws.queueHeading}
           </Text>
           {suggestions.length ? (
             suggestions.map((t: any) => (
@@ -120,7 +178,7 @@ export function TodayScreen({ navigation }: any) {
                 </View>
                 <View className="flex-row items-center justify-between">
                   <Text style={{ color: t.is_overdue ? "#e11d48" : palette.muted }} className="text-[11px] font-semibold">
-                    Due {new Date(t.due_date).toLocaleString()}
+                    {t.due_date ? `Due ${new Date(t.due_date).toLocaleString()}` : "Flexible (No deadline)"}
                   </Text>
                   <NeuButton
                     title="Focus"
@@ -157,7 +215,7 @@ export function TodayScreen({ navigation }: any) {
                   {t.title}
                 </Text>
                 <Text style={{ color: palette.muted }} className="text-[11px]">
-                  {t.subject_detail?.name || "General"} &bull; {new Date(t.due_date).toLocaleDateString()}
+                  {t.subject_detail?.name || "General"} &bull; {t.due_date ? new Date(t.due_date).toLocaleDateString() : "No deadline"}
                 </Text>
               </View>
               <NeuButton title="Done" onPress={() => toggleMutation.mutate(t.id)} className="px-3 py-1.5" />

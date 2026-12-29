@@ -6,7 +6,7 @@
   <div class="mb-5 text-center">
     <img src="{% static 'images/humanon_logo.png' %}?v=2" alt="Humanon Logo" class="mx-auto mb-3 h-14 w-14 object-contain drop-shadow-md" />
     <h1 class="text-2xl font-extrabold tracking-tight">Create your account</h1>
-    <p id="reg-step-label" class="mt-1 text-xs font-semibold text-slate-500">Step 1 of 2 &bull; Personal &amp; Academic Info</p>
+    <p id="reg-step-label" class="mt-1 text-xs font-semibold text-slate-500">Step 1 of 2 &bull; Choose Workspace &amp; Profile</p>
   </div>
 
   <div class="mb-5 grid grid-cols-2 gap-2">
@@ -26,6 +26,20 @@
     {% csrf_token %}
     <div id="reg-step-1" class="space-y-3.5">
       <div>
+        <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">How will you use Humanon?</label>
+        <input type="hidden" id="id_account_mode" name="account_mode" value="{{ form.account_mode.value|default:'STUDENT' }}" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" data-mode-pick="STUDENT" class="neu-pill active flex flex-col items-center gap-0.5 rounded-2xl px-3 py-2.5 text-center">
+            <span class="text-xs font-extrabold">Student / Academic</span>
+            <span class="text-[10px] opacity-80">Classes, exams &amp; study</span>
+          </button>
+          <button type="button" data-mode-pick="GENERAL" class="neu-pill flex flex-col items-center gap-0.5 rounded-2xl px-3 py-2.5 text-center">
+            <span class="text-xs font-extrabold">Personal / Work</span>
+            <span class="text-[10px] opacity-80">Daily tasks &amp; routines</span>
+          </button>
+        </div>
+      </div>
+      <div>
         <label for="id_first_name" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">First Name</label>
         <input id="id_first_name" type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" required placeholder="e.g., Juan" class="neu-input w-full px-4 py-2.5 text-sm" />
       </div>
@@ -41,7 +55,7 @@
         <label for="id_date_of_birth" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Date of Birth</label>
         <input id="id_date_of_birth" type="date" name="date_of_birth" value="{{ form.date_of_birth.value|default:'' }}" required class="neu-input w-full px-4 py-2.5 text-sm" />
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div id="student-mode-fields" class="grid grid-cols-2 gap-3">
         <div>
           <label for="id_course" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Course <span class="font-normal opacity-70">(Optional)</span></label>
           <input id="id_course" type="text" name="course" value="{{ form.course.value|default:'' }}" placeholder="e.g., BSIT" class="neu-input w-full px-3.5 py-2.5 text-sm" />
@@ -56,6 +70,11 @@
             <option value="4th Year" {% if form.year_level.value == '4th Year' %}selected{% endif %}>4th Year</option>
           </select>
         </div>
+      </div>
+
+      <div id="general-mode-fields" class="hidden">
+        <label for="id_occupation" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Occupation / Role <span class="font-normal opacity-70">(Optional)</span></label>
+        <input id="id_occupation" type="text" name="occupation" value="{{ form.occupation.value|default:'' }}" placeholder="e.g., Software Engineer, Designer, Freelancer" class="neu-input w-full px-4 py-2.5 text-sm" />
       </div>
 
       <button id="reg-next-btn" type="button" class="neu-btn-primary flex w-full items-center justify-center gap-2 py-3 text-sm font-bold">
@@ -108,11 +127,28 @@
   const s2 = document.getElementById("reg-step-2");
   const lbl = document.getElementById("reg-step-label");
   const bar2 = document.getElementById("step-bar-2");
+  const modeInput = document.getElementById("id_account_mode");
+  const studentFields = document.getElementById("student-mode-fields");
+  const generalFields = document.getElementById("general-mode-fields");
+  function syncModeUI(mode) {
+    const isGeneral = mode === "GENERAL";
+    if (modeInput) modeInput.value = isGeneral ? "GENERAL" : "STUDENT";
+    studentFields?.classList.toggle("hidden", isGeneral);
+    generalFields?.classList.toggle("hidden", !isGeneral);
+    document.querySelectorAll("[data-mode-pick]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.modePick === (isGeneral ? "GENERAL" : "STUDENT"));
+    });
+  }
+  document.querySelectorAll("[data-mode-pick]").forEach((btn) => {
+    btn.addEventListener("click", () => syncModeUI(btn.dataset.modePick));
+  });
+  syncModeUI(modeInput?.value || "STUDENT");
+
   const showStep = (step) => {
     const is1 = step === 1;
     s1.classList.toggle("hidden", !is1);
     s2.classList.toggle("hidden", is1);
-    lbl.textContent = is1 ? "Step 1 of 2 • Personal & Academic Info" : "Step 2 of 2 • Account Login Details";
+    lbl.textContent = is1 ? "Step 1 of 2 • Choose Workspace & Profile" : "Step 2 of 2 • Account Login Details";
     bar2.classList.toggle("neu-progress-fill", !is1);
     bar2.classList.toggle("neu-inset", is1);
   };

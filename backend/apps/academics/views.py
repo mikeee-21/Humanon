@@ -5,7 +5,7 @@ import json
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,6 +13,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST
 
 from apps.accounts.decorators import student_required
+from apps.accounts.workspace import get_workspace_labels
 from apps.analytics.services import get_student_analytics_summary
 from apps.notifications.services import sync_student_notifications
 from .models import ClassSchedule, StudySession, Subject, Task
@@ -48,6 +49,7 @@ def _parse_due_datetime(raw: str):
 @student_required
 def dashboard_view(request):
     sync_student_notifications(request.user)
+    ws = get_workspace_labels(request.user)
     now = timezone.now()
     today = timezone.localdate()
     start_of_today = timezone.make_aware(datetime.combine(today, time.min))
@@ -59,7 +61,7 @@ def dashboard_view(request):
     completed_tasks = tasks_qs.filter(status=Task.Status.COMPLETED).count()
     active_qs = tasks_qs.exclude(status=Task.Status.COMPLETED)
     pending_tasks = active_qs.count()
-    overdue_tasks = active_qs.filter(due_date__lt=now).count()
+    overdue_tasks = active_qs.filter(due_date__isnull=False, due_date__lt=now).count()
     completion_pct = round((completed_tasks / total_tasks) * 100) if total_tasks else 0
 
     due_today = active_qs.filter(due_date__range=(start_of_today, end_of_today)).count()
@@ -77,14 +79,16 @@ def dashboard_view(request):
     )
     all_subjects = Subject.objects.filter(user=request.user).order_by("name")
     suggestions = get_study_suggestions(request.user, limit=4)
-    upcoming = active_qs.order_by("due_date")[:6]
+    upcoming = active_qs.order_by(F("due_date").asc(nulls_last=True), "-priority")[:6]
+    has_focus = StudySession.objects.filter(user=request.user).exists()
+    show_onboarding = (all_subjects.count() == 0) or (total_tasks == 0)
 
     return render(
         request,
         "academics/dashboard.html",
         {
             "page_title": "Dashboard",
-            "page_subtitle": "Track deadlines, study load, and task progress",
+            "page_subtitle": ws["dashboard_subtitle"],
             "stat_total": total_tasks,
             "stat_pending": pending_tasks,
             "stat_overdue": overdue_tasks,
@@ -96,6 +100,10 @@ def dashboard_view(request):
             "all_subjects": all_subjects,
             "suggestions": suggestions,
             "upcoming_tasks": upcoming,
+            "show_onboarding": show_onboarding,
+            "onboarding_has_groups": all_subjects.count() > 0,
+            "onboarding_has_tasks": total_tasks > 0,
+            "onboarding_has_focus": has_focus,
         },
     )
 
@@ -127,7 +135,7 @@ def tasks_list_view(request):
     if priority in ("1", "2", "3"):
         base_active = base_active.filter(priority=int(priority))
     if status_filter == "OVERDUE":
-        base_active = base_active.exclude(status=Task.Status.COMPLETED).filter(due_date__lt=now)
+        base_active = base_active.exclude(status=Task.Status.COMPLETED).filter(due_date__isnull=False, due_date__lt=now)
     elif status_filter in (Task.Status.PENDING, Task.Status.IN_PROGRESS, Task.Status.COMPLETED):
         base_active = base_active.filter(status=status_filter)
 
@@ -141,7 +149,7 @@ def tasks_list_view(request):
         "WEEK": base_active.exclude(status=Task.Status.COMPLETED)
         .filter(due_date__range=(start_of_today, end_of_week))
         .count(),
-        "OVERDUE": base_active.exclude(status=Task.Status.COMPLETED).filter(due_date__lt=now).count(),
+        "OVERDUE": base_active.exclude(status=Task.Status.COMPLETED).filter(due_date__isnull=False, due_date__lt=now).count(),
         "COMPLETED": base_active.filter(status=Task.Status.COMPLETED).count(),
         "TRASH": trash_qs.count(),
     }
@@ -155,16 +163,16 @@ def tasks_list_view(request):
         elif quick == "WEEK":
             qs = qs.exclude(status=Task.Status.COMPLETED).filter(due_date__range=(start_of_today, end_of_week))
         elif quick == "OVERDUE":
-            qs = qs.exclude(status=Task.Status.COMPLETED).filter(due_date__lt=now)
+            qs = qs.exclude(status=Task.Status.COMPLETED).filter(due_date__isnull=False, due_date__lt=now)
         elif quick == "COMPLETED":
             qs = qs.filter(status=Task.Status.COMPLETED)
 
         order_map = {
-            "due_date": ["due_date"],
-            "-priority": ["-priority", "due_date"],
-            "priority": ["priority", "due_date"],
+            "due_date": [F("due_date").asc(nulls_last=True), "-priority"],
+            "-priority": ["-priority", F("due_date").asc(nulls_last=True)],
+            "priority": ["priority", F("due_date").asc(nulls_last=True)],
         }
-        qs = qs.order_by(*order_map.get(sort, ["due_date"]))
+        qs = qs.order_by(*order_map.get(sort, [F("due_date").asc(nulls_last=True), "-priority"]))
 
     paginator = Paginator(qs, 24)
     page_obj = paginator.get_page(request.GET.get("page", 1))
@@ -225,12 +233,12 @@ def task_save_view(request):
         messages.error(request, "Task title must be at least 2 characters.")
         return redirect(next_url)
 
-    due_dt = _parse_due_datetime(due_raw)
-    if not due_dt:
+    due_dt = _parse_due_datetime(due_raw) if due_raw else None
+    if due_raw and not due_dt:
         messages.error(request, "Please choose a valid due date and time.")
         return redirect(next_url)
 
-    if not task_id and status == Task.Status.PENDING and due_dt < timezone.now() - timedelta(minutes=1):
+    if due_dt and not task_id and status == Task.Status.PENDING and due_dt < timezone.now() - timedelta(minutes=1):
         messages.error(request, "Due date and time cannot be in the past for a new To Do task.")
         return redirect(next_url)
 
@@ -390,7 +398,7 @@ def tasks_export_csv(request):
             t.get_priority_display(),
             t.get_status_display(),
             t.get_recurrence_display(),
-            timezone.localtime(t.due_date).strftime("%Y-%m-%d %I:%M %p"),
+            timezone.localtime(t.due_date).strftime("%Y-%m-%d %I:%M %p") if t.due_date else "No deadline",
             t.estimated_minutes,
             t.description.replace("\n", " "),
         ])
@@ -435,13 +443,14 @@ def subjects_view(request):
         ]
         subject_cards.append({"obj": s, "pct": pct, "slots_json": json.dumps(slots_payload)})
 
+    ws = get_workspace_labels(request.user)
     total_active = sum(s.pending_tasks for s in subjects)
     return render(
         request,
         "academics/subjects.html",
         {
-            "page_title": "Subjects",
-            "page_subtitle": "Manage your enrolled classes, color tags, and conflict-free schedules",
+            "page_title": ws["group_plural"],
+            "page_subtitle": ws["group_subtitle"],
             "subject_cards": subject_cards,
             "total_subjects": len(subject_cards),
             "total_active": total_active,
@@ -502,13 +511,14 @@ def subjects_export_csv(request):
 
 @student_required
 def calendar_view(request):
+    ws = get_workspace_labels(request.user)
     all_subjects = Subject.objects.filter(user=request.user).order_by("name")
     return render(
         request,
         "academics/calendar.html",
         {
-            "page_title": "Calendar & Timetable",
-            "page_subtitle": "View task deadlines alongside your recurring weekly class schedules",
+            "page_title": "Calendar & Schedule",
+            "page_subtitle": ws["calendar_subtitle"],
             "all_subjects": all_subjects,
         },
     )
@@ -517,7 +527,7 @@ def calendar_view(request):
 @student_required
 def calendar_events_json(request):
     """JSON feed combining task deadlines and recurring weekly class schedules for FullCalendar."""
-    tasks = Task.objects.filter(user=request.user).select_related("subject")
+    tasks = Task.objects.filter(user=request.user, due_date__isnull=False).select_related("subject")
     events = []
     for t in tasks:
         is_done = t.status == Task.Status.COMPLETED
@@ -590,7 +600,7 @@ def focus_view(request):
         Task.objects.filter(user=request.user)
         .exclude(status=Task.Status.COMPLETED)
         .select_related("subject")
-        .order_by("due_date")
+        .order_by(F("due_date").asc(nulls_last=True), "-priority")
     )
     selected_task_id = request.GET.get("taskId", "")
 

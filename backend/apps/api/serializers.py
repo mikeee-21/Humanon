@@ -28,9 +28,11 @@ class UserSerializer(serializers.ModelSerializer):
             "date_of_birth",
             "avatar_url",
             "role",
+            "account_mode",
             "is_active",
             "course",
             "year_level",
+            "occupation",
             "theme",
             "enable_reminders",
             "reminder_hours",
@@ -49,12 +51,18 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class RegisterSerializer(serializers.Serializer):
+    account_mode = serializers.ChoiceField(
+        choices=User.AccountMode.choices,
+        required=False,
+        default=User.AccountMode.STUDENT,
+    )
     first_name = serializers.CharField(max_length=60)
     middle_name = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
     last_name = serializers.CharField(max_length=60)
     date_of_birth = serializers.DateField()
     course = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     year_level = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
+    occupation = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
     username = serializers.CharField(max_length=30)
     email = serializers.EmailField(max_length=150)
     password = serializers.CharField(write_only=True, min_length=8)
@@ -90,6 +98,7 @@ class UserSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
+            "account_mode",
             "theme",
             "enable_reminders",
             "reminder_hours",
@@ -230,6 +239,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             "status_label",
             "publish_at",
             "expires_at",
+            "target_mode",
             "target_course",
             "target_year_level",
             "audience_display",

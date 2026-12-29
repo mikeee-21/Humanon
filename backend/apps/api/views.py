@@ -2,7 +2,7 @@ from datetime import datetime, time, timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -103,8 +103,10 @@ class RegisterAPIView(APIView):
             middle_name=d.get("middle_name", ""),
             last_name=d["last_name"],
             date_of_birth=d["date_of_birth"],
+            account_mode=d.get("account_mode", User.AccountMode.STUDENT),
             course=normalize_audience_label(d.get("course", "")),
             year_level=normalize_audience_label(d.get("year_level", "")),
+            occupation=normalize_audience_label(d.get("occupation", "")),
             role=role,
             is_staff=is_first,
             is_superuser=is_first,
@@ -139,12 +141,17 @@ class ProfileAPIView(APIView):
     def put(self, request):
         user = request.user
         data = request.data
-        for field in ("first_name", "middle_name", "last_name", "course", "year_level", "date_of_birth"):
+        for field in ("first_name", "middle_name", "last_name", "course", "year_level", "occupation", "date_of_birth"):
             if field in data:
                 val = data.get(field)
-                if field in ("course", "year_level"):
+                if field in ("course", "year_level", "occupation"):
                     val = normalize_audience_label(val)
                 setattr(user, field, val if val != "" else (None if field == "date_of_birth" else ""))
+
+        if "account_mode" in data:
+            mode = str(data.get("account_mode") or "").upper()
+            if mode in (User.AccountMode.STUDENT, User.AccountMode.GENERAL):
+                user.account_mode = mode
 
         if "username" in data:
             uname = str(data["username"]).strip()
@@ -226,7 +233,7 @@ class StudentDashboardAPIView(APIView):
         completed = tasks_qs.filter(status=Task.Status.COMPLETED).count()
         active_qs = tasks_qs.exclude(status=Task.Status.COMPLETED)
         pending = active_qs.count()
-        overdue = active_qs.filter(due_date__lt=now).count()
+        overdue = active_qs.filter(due_date__isnull=False, due_date__lt=now).count()
         due_today = active_qs.filter(due_date__range=(start_today, end_today)).count()
         due_week = active_qs.filter(due_date__range=(start_today, end_week)).count()
 
@@ -252,9 +259,11 @@ class StudentDashboardAPIView(APIView):
         )[:6]
 
         suggestions = get_study_suggestions(request.user, limit=4)
-        upcoming = active_qs.order_by("due_date")[:6]
+        upcoming = active_qs.order_by(F("due_date").asc(nulls_last=True), "-priority")[:6]
         unread_notifs = Notification.objects.filter(user=request.user, is_read=False, is_dismissed=False).count()
         unread_support = SupportTicket.objects.filter(student=request.user, has_unread_admin_reply=True).count()
+        total_subjects = Subject.objects.filter(user=request.user).count()
+        has_focus = StudySession.objects.filter(user=request.user).exists()
 
         return Response(
             {
@@ -268,6 +277,12 @@ class StudentDashboardAPIView(APIView):
                     "due_week": due_week,
                     "unread_notifications": unread_notifs,
                     "unread_support": unread_support,
+                },
+                "onboarding": {
+                    "show": total_subjects == 0 or total == 0,
+                    "has_groups": total_subjects > 0,
+                    "has_tasks": total > 0,
+                    "has_focus": has_focus,
                 },
                 "today_classes": [
                     {
@@ -376,16 +391,16 @@ class TaskViewSet(viewsets.ModelViewSet):
             if priority in ("1", "2", "3"):
                 qs = qs.filter(priority=int(priority))
             if st == "OVERDUE":
-                qs = qs.exclude(status=Task.Status.COMPLETED).filter(due_date__lt=timezone.now())
+                qs = qs.exclude(status=Task.Status.COMPLETED).filter(due_date__isnull=False, due_date__lt=timezone.now())
             elif st in (Task.Status.PENDING, Task.Status.IN_PROGRESS, Task.Status.COMPLETED):
                 qs = qs.filter(status=st)
 
         order_map = {
-            "due_date": ["due_date"],
-            "-priority": ["-priority", "due_date"],
-            "priority": ["priority", "due_date"],
+            "due_date": [F("due_date").asc(nulls_last=True), "-priority"],
+            "-priority": ["-priority", F("due_date").asc(nulls_last=True)],
+            "priority": ["priority", F("due_date").asc(nulls_last=True)],
         }
-        return qs.order_by("-deleted_at") if trashed else qs.order_by(*order_map.get(sort, ["due_date"]))
+        return qs.order_by("-deleted_at") if trashed else qs.order_by(*order_map.get(sort, [F("due_date").asc(nulls_last=True), "-priority"]))
 
     def perform_create(self, serializer):
         st = serializer.validated_data.get("status", Task.Status.PENDING)
@@ -492,7 +507,7 @@ class StudentCalendarAPIView(APIView):
     permission_classes = [IsStudent]
 
     def get(self, request):
-        tasks = Task.objects.filter(user=request.user).select_related("subject")
+        tasks = Task.objects.filter(user=request.user, due_date__isnull=False).select_related("subject")
         schedules = ClassSchedule.objects.filter(subject__user=request.user).select_related("subject")
         return Response(
             {
@@ -829,6 +844,7 @@ class AdminUsersAPIView(APIView):
 
     def get(self, request):
         status_filter = request.query_params.get("status", "ALL").upper()
+        mode_filter = request.query_params.get("mode", "ALL").upper()
         q = request.query_params.get("q", "").strip()
         sort = request.query_params.get("sort", "newest").strip()
 
@@ -845,12 +861,17 @@ class AdminUsersAPIView(APIView):
         total_count = base_qs.count()
         active_count = base_qs.filter(is_active=True).count()
         deactivated_count = total_count - active_count
+        student_mode_count = base_qs.filter(account_mode=User.AccountMode.STUDENT).count()
+        general_mode_count = base_qs.filter(account_mode=User.AccountMode.GENERAL).count()
 
         qs = base_qs
         if status_filter == "ACTIVE":
             qs = qs.filter(is_active=True)
         elif status_filter == "DEACTIVATED":
             qs = qs.filter(is_active=False)
+
+        if mode_filter in (User.AccountMode.STUDENT, User.AccountMode.GENERAL):
+            qs = qs.filter(account_mode=mode_filter)
 
         if q:
             qs = qs.filter(
@@ -859,6 +880,7 @@ class AdminUsersAPIView(APIView):
                 | Q(first_name__icontains=q)
                 | Q(last_name__icontains=q)
                 | Q(course__icontains=q)
+                | Q(occupation__icontains=q)
             )
 
         focus_map = dict(
@@ -890,6 +912,8 @@ class AdminUsersAPIView(APIView):
                     "date_of_birth": u.date_of_birth.isoformat() if u.date_of_birth else None,
                     "course": u.course,
                     "year_level": u.year_level,
+                    "account_mode": u.account_mode,
+                    "occupation": u.occupation,
                     "role": u.role,
                     "is_active": u.is_active,
                     "avatar_url": request.build_absolute_uri(u.avatar.url) if u.avatar else None,
@@ -905,7 +929,13 @@ class AdminUsersAPIView(APIView):
 
         return Response(
             {
-                "counts": {"all": total_count, "active": active_count, "deactivated": deactivated_count},
+                "counts": {
+                    "all": total_count,
+                    "active": active_count,
+                    "deactivated": deactivated_count,
+                    "student": student_mode_count,
+                    "general": general_mode_count,
+                },
                 "data": items,
             }
         )

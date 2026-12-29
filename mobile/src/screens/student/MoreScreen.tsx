@@ -3,14 +3,16 @@ import { Alert, Image, RefreshControl, ScrollView, Switch, Text, View } from "re
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
-import { NotificationItem, SupportTicket } from "../../api/types";
+import { AccountMode, NotificationItem, SupportTicket } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
+import { getWorkspaceLabels } from "../../utils/workspace";
 
 export function MoreScreen({ navigation }: any) {
   const { palette } = useTheme();
   const { user } = useAuth();
+  const ws = getWorkspaceLabels(user);
   const { data: analytics } = useQuery({
     queryKey: ["analytics"],
     queryFn: () => apiRequest<any>("/analytics/summary/"),
@@ -50,7 +52,7 @@ export function MoreScreen({ navigation }: any) {
 
         <NeuCard className="gap-2.5">
           <NeuButton title="Notifications & Announcements" onPress={() => navigation.navigate("Notifications")} />
-          <NeuButton title="Student Support Chat" onPress={() => navigation.navigate("StudentSupport")} />
+          <NeuButton title={ws.supportLabel} onPress={() => navigation.navigate("StudentSupport")} />
           <NeuButton title={`Profile & Settings (@${user?.username})`} primary onPress={() => navigation.navigate("ProfileSettings")} />
         </NeuCard>
       </ScrollView>
@@ -258,8 +260,10 @@ export function ProfileSettingsScreen() {
   const [dob, setDob] = useState(user?.date_of_birth || "");
   const [username, setUsername] = useState(user?.username || "");
   const [email, setEmail] = useState(user?.email || "");
+  const [accountMode, setAccountMode] = useState<AccountMode>(user?.account_mode || "STUDENT");
   const [course, setCourse] = useState(user?.course || "");
   const [yearLevel, setYearLevel] = useState(user?.year_level || "");
+  const [occupation, setOccupation] = useState(user?.occupation || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [enableReminders, setEnableReminders] = useState(Boolean(user?.enable_reminders ?? true));
@@ -305,6 +309,7 @@ export function ProfileSettingsScreen() {
     setSaving(true);
     try {
       const profilePayload: Record<string, any> = {
+        account_mode: accountMode,
         first_name: firstName.trim(),
         middle_name: middleName.trim(),
         last_name: lastName.trim(),
@@ -313,6 +318,7 @@ export function ProfileSettingsScreen() {
         email: email.trim(),
         course: course.trim(),
         year_level: yearLevel.trim(),
+        occupation: occupation.trim(),
       };
       if (newPassword.trim()) {
         profilePayload.current_password = currentPassword;
@@ -325,6 +331,7 @@ export function ProfileSettingsScreen() {
       await apiRequest("/auth/settings/", {
         method: "PUT",
         body: JSON.stringify({
+          account_mode: accountMode,
           theme: isDark ? "dark" : "light",
           timezone: tz,
           enable_reminders: enableReminders,
@@ -387,8 +394,31 @@ export function ProfileSettingsScreen() {
           <NeuInput label="Date of Birth (YYYY-MM-DD)" value={dob} onChangeText={setDob} placeholder="2004-05-15" />
           {user?.role === "STUDENT" ? (
             <>
-              <NeuInput label="Course / Program" value={course} onChangeText={setCourse} placeholder="e.g., BSIT" />
-              <NeuInput label="Year Level" value={yearLevel} onChangeText={setYearLevel} placeholder="e.g., 4th Year" />
+              <View className="gap-1.5">
+                <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+                  Workspace Mode
+                </Text>
+                <View className="flex-row gap-2">
+                  <NeuPill
+                    label="Student / Academic"
+                    active={accountMode === "STUDENT"}
+                    onPress={() => setAccountMode("STUDENT")}
+                  />
+                  <NeuPill
+                    label="Personal / Work"
+                    active={accountMode === "GENERAL"}
+                    onPress={() => setAccountMode("GENERAL")}
+                  />
+                </View>
+              </View>
+              {accountMode === "GENERAL" ? (
+                <NeuInput label="Occupation / Role" value={occupation} onChangeText={setOccupation} placeholder="e.g., Software Developer" />
+              ) : (
+                <>
+                  <NeuInput label="Course / Program" value={course} onChangeText={setCourse} placeholder="e.g., BSIT" />
+                  <NeuInput label="Year Level" value={yearLevel} onChangeText={setYearLevel} placeholder="e.g., 4th Year" />
+                </>
+              )}
             </>
           ) : null}
         </NeuCard>

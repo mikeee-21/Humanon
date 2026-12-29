@@ -28,16 +28,26 @@
     </div>
 
     <!-- Audience Targeting -->
-    <div class="neu-inset grid grid-cols-2 gap-3 p-3.5">
+    <div class="neu-inset space-y-3 p-3.5">
       <div>
-        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Course (Optional)</label>
-        <input type="text" name="target_course" list="course-list" value="{{ editing_ann.target_course|default:'' }}" placeholder="All courses" class="neu-input w-full px-3 py-1.5 text-xs" />
-        <datalist id="course-list">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>
+        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Audience Mode</label>
+        <select name="target_mode" class="neu-input w-full px-3 py-1.5 text-xs font-bold">
+          <option value="" {% if not editing_ann or not editing_ann.target_mode %}selected{% endif %}>All Users (Students &amp; Personal/Work)</option>
+          <option value="STUDENT" {% if editing_ann.target_mode == 'STUDENT' %}selected{% endif %}>Students Only</option>
+          <option value="GENERAL" {% if editing_ann.target_mode == 'GENERAL' %}selected{% endif %}>Personal / Work Users Only</option>
+        </select>
       </div>
-      <div>
-        <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Year Level</label>
-        <input type="text" name="target_year_level" list="year-list" value="{{ editing_ann.target_year_level|default:'' }}" placeholder="All years" class="neu-input w-full px-3 py-1.5 text-xs" />
-        <datalist id="year-list">{% for y in year_levels %}<option value="{{ y }}">{% endfor %}</datalist>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Course (Optional)</label>
+          <input type="text" name="target_course" list="course-list" value="{{ editing_ann.target_course|default:'' }}" placeholder="All courses" class="neu-input w-full px-3 py-1.5 text-xs" />
+          <datalist id="course-list">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>
+        </div>
+        <div>
+          <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Target Year Level</label>
+          <input type="text" name="target_year_level" list="year-list" value="{{ editing_ann.target_year_level|default:'' }}" placeholder="All years" class="neu-input w-full px-3 py-1.5 text-xs" />
+          <datalist id="year-list">{% for y in year_levels %}<option value="{{ y }}">{% endfor %}</datalist>
+        </div>
       </div>
     </div>
 

@@ -8,7 +8,7 @@
   <div class="flex items-center gap-3 text-xs font-bold">
     <label class="inline-flex cursor-pointer items-center gap-2">
       <input id="toggle-class-events" type="checkbox" checked class="rounded" />
-      <span>Show Weekly Class Schedules</span>
+      <span>{{ ws.schedule_toggle|default:"Show Weekly Class Schedules" }}</span>
     </label>
   </div>
   <button type="button" onclick="window.openTaskModal()" class="neu-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold">

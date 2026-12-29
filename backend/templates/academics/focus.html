@@ -29,7 +29,7 @@
   <div class="neu-card flex flex-col items-center space-y-4 p-6 lg:col-span-3">
     <div class="flex w-full items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <button type="button" data-tab="STUDY" class="neu-pill active px-5 py-1.5 text-xs font-bold">Study</button>
+        <button type="button" data-tab="STUDY" class="neu-pill active px-5 py-1.5 text-xs font-bold">{{ ws.focus_mode_label|default:"Study" }}</button>
         <button type="button" data-tab="BREAK" class="neu-pill px-5 py-1.5 text-xs font-bold">Break</button>
       </div>
       <button id="alarm-toggle-btn" type="button" class="neu-pill active inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold">
@@ -54,7 +54,7 @@
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Linked Task</label>
           <select id="focus-task" class="neu-input w-full px-3 py-2 text-xs font-semibold">
-            <option value="">General Study</option>
+            <option value="">{{ ws.focus_general_label|default:"General Study" }}</option>
             {% for t in active_tasks %}
               <option value="{{ t.id }}" {% if selected_task_id == t.id|stringformat:'s' %}selected{% endif %}>
                 {{ t.title }}{% if t.subject %} ({{ t.subject.name }}){% endif %}

@@ -11,7 +11,7 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Humanon &mdash; Study &amp; Task Planner</title>
+  <title>Humanon &mdash; Task &amp; Focus Planner</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/png" href="{% static 'images/humanon_logo.png' %}?v=2" />
   <link rel="stylesheet" href="{% static 'css/app.css' %}?v=7" />
@@ -24,7 +24,7 @@
         <img src="{% static 'images/humanon_logo.png' %}?v=2" alt="Humanon Logo" class="h-10 w-10 object-contain drop-shadow-sm" />
         <div>
           <p class="text-base font-extrabold tracking-tight">Humanon</p>
-          <p class="text-[11px] font-medium text-slate-500">Study &amp; Task Planner</p>
+          <p class="text-[11px] font-medium text-slate-500">Task &amp; Focus Planner</p>
         </div>
       </a>
 
@@ -57,13 +57,13 @@
       <div class="relative z-10 space-y-6 lg:col-span-6" data-reveal="left">
         <span class="emerald-soft-badge inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
-          <span>Web + Mobile Academic Planner</span>
+          <span>For Students &amp; Daily Professionals &bull; Web + Mobile</span>
         </span>
         <h1 class="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-          Organize classes, finish tasks on time, and study with focus.
+          Organize schedules, finish tasks on time, and work with focus.
         </h1>
         <p class="text-sm leading-relaxed text-slate-500 sm:text-base">
-          Humanon puts your tasks, conflict-checked class schedules, cross-device focus timer, timetable calendar, deadline reminders, and live support in one calm workspace.
+          Whether you're managing college courses or daily work and personal goals, Humanon puts your tasks, conflict-checked schedules, cross-device focus timer, calendar, and reminders in one calm workspace.
         </p>
         <div class="flex flex-wrap items-center gap-3 pt-1">
           {% if user.is_authenticated %}
@@ -95,8 +95,8 @@
             <img src="{% static 'images/landing_hero.jpg' %}" alt="Humanon Study Planner" class="h-64 w-full rounded-xl object-cover transition-transform duration-500 hover:scale-[1.03] sm:h-80" />
           </div>
           <div class="grid grid-cols-3 gap-2.5 text-center">
-            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">List &amp; Board</p><p class="text-[10px] text-slate-500">Recurring &amp; checklists</p></div>
-            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">Timetable</p><p class="text-[10px] text-slate-500">Classes + deadlines</p></div>
+            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">2 Modes</p><p class="text-[10px] text-slate-500">Student &amp; Personal/Work</p></div>
+            <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">Schedules</p><p class="text-[10px] text-slate-500">Routines + deadlines</p></div>
             <div class="neu-card-sm p-2.5"><p class="text-[11px] font-extrabold">Web &amp; Mobile</p><p class="text-[10px] text-slate-500">Always in sync</p></div>
           </div>
         </div>
@@ -106,28 +106,28 @@
     <section id="features" class="scroll-mt-24 space-y-6">
       <div class="max-w-2xl space-y-2">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-500">What You Get</p>
-        <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Every study tool works together</h2>
+        <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Every productivity tool works together</h2>
       </div>
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div class="neu-card space-y-3 p-5">
           <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="check-square" class="h-4 w-4"></i></div>
           <h3 class="text-sm font-extrabold">Tasks, Kanban &amp; Repeat</h3>
-          <p class="text-xs text-slate-500">Organize assignments, quizzes, exams, and recurring tasks with checklists, Trash restore, and CSV export.</p>
+          <p class="text-xs text-slate-500">Organize work, personal goals, assignments, or exams with optional deadlines, checklists, recurring schedules, Trash restore, and CSV export.</p>
         </div>
         <div class="neu-card space-y-3 p-5">
           <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="book-open" class="h-4 w-4"></i></div>
           <h3 class="text-sm font-extrabold">Conflict-Free Schedules</h3>
-          <p class="text-xs text-slate-500">Structured Mon–Sun weekly schedules per semester with automatic overlap checks and Calendar integration.</p>
+          <p class="text-xs text-slate-500">Build Mon–Sun class timetables or weekly work routines with color-coded categories, automatic overlap checks, and Calendar integration.</p>
         </div>
         <div class="neu-card space-y-3 p-5">
           <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="timer" class="h-4 w-4"></i></div>
           <h3 class="text-sm font-extrabold">Cross-Device Focus Timer</h3>
-          <p class="text-xs text-slate-500">Study &amp; Break timer with ringtone alarm and database-saved partial sessions you can resume anywhere.</p>
+          <p class="text-xs text-slate-500">Focus &amp; Break timer with alarm chime and cloud-saved partial sessions you can pause and resume anywhere.</p>
         </div>
         <div class="neu-card space-y-3 p-5">
           <div class="neu-icon-well flex h-10 w-10 items-center justify-center"><i data-lucide="bell-ring" class="h-4 w-4"></i></div>
-          <h3 class="text-sm font-extrabold">Custom Reminders &amp; Support</h3>
-          <p class="text-xs text-slate-500">Configure your reminder lead time, receive targeted school announcements, and chat with Admin support.</p>
+          <h3 class="text-sm font-extrabold">Custom Reminders &amp; Modes</h3>
+          <p class="text-xs text-slate-500">Switch between Student / Academic and Personal / Work modes anytime, configure reminder lead times, and chat with Support.</p>
         </div>
       </div>
     </section>
@@ -137,18 +137,18 @@
       <div class="grid gap-5 md:grid-cols-3">
         <div class="neu-inset space-y-2 p-5">
           <span class="neu-pill inline-block px-2.5 py-0.5 text-[11px] font-extrabold">Step 1</span>
-          <h3 class="text-sm font-extrabold">Create your student account</h3>
-          <p class="text-xs text-slate-500">Add your course, year level, and preferred reminder window in Settings.</p>
+          <h3 class="text-sm font-extrabold">Pick your workspace mode</h3>
+          <p class="text-xs text-slate-500">Create a free account as a Student / Academic or Personal / Work user—you can switch modes anytime in Settings.</p>
         </div>
         <div class="neu-inset space-y-2 p-5">
           <span class="neu-pill inline-block px-2.5 py-0.5 text-[11px] font-extrabold">Step 2</span>
-          <h3 class="text-sm font-extrabold">Add subjects &amp; deadlines</h3>
-          <p class="text-xs text-slate-500">Save weekly schedules and tasks—Humanon flags overlaps and ranks what to study next.</p>
+          <h3 class="text-sm font-extrabold">Add categories &amp; tasks</h3>
+          <p class="text-xs text-slate-500">Save weekly routines or class schedules and add tasks (with or without deadlines)—Humanon flags overlaps and ranks what's up next.</p>
         </div>
         <div class="neu-inset space-y-2 p-5">
           <span class="neu-pill inline-block px-2.5 py-0.5 text-[11px] font-extrabold">Step 3</span>
           <h3 class="text-sm font-extrabold">Stay in sync on Web &amp; Mobile</h3>
-          <p class="text-xs text-slate-500">Use the Focus Timer, review Analytics, and get push alerts on the React Native mobile companion.</p>
+          <p class="text-xs text-slate-500">Use the Focus Timer, review Analytics, and stay on top of alerts across the Web app and Android mobile companion.</p>
         </div>
       </div>
     </section>
@@ -160,28 +160,28 @@
       </div>
       <div class="grid gap-4 md:grid-cols-2">
         <div class="neu-card space-y-1.5 p-5">
-          <h3 class="text-sm font-extrabold">Can I customize when deadline reminders appear?</h3>
-          <p class="text-xs text-slate-500">Yes—open Settings anytime to pick 12h, 24h, 48h, 3 days, or 7 days before due dates, plus your timezone.</p>
+          <h3 class="text-sm font-extrabold">Is Humanon only for students?</h3>
+          <p class="text-xs text-slate-500">No! Choose <strong>Student / Academic</strong> mode for classes and exams, or <strong>Personal / Work</strong> mode for daily tasks, projects, and weekly routines—and switch anytime without losing data.</p>
         </div>
         <div class="neu-card space-y-1.5 p-5">
-          <h3 class="text-sm font-extrabold">Do my classes show up on the Calendar?</h3>
-          <p class="text-xs text-slate-500">Yes! Both your recurring weekly class schedules and your assignment deadlines appear together on the Calendar.</p>
+          <h3 class="text-sm font-extrabold">Can I customize when deadline reminders appear?</h3>
+          <p class="text-xs text-slate-500">Yes—open Settings anytime to pick 12h, 24h, 48h, 3 days, or 7 days before due dates, plus your timezone. Tasks can also be saved without a strict deadline.</p>
+        </div>
+        <div class="neu-card space-y-1.5 p-5">
+          <h3 class="text-sm font-extrabold">Do my schedules show up on the Calendar?</h3>
+          <p class="text-xs text-slate-500">Yes! Both your recurring weekly class schedules or routines and your dated tasks appear together on the Calendar.</p>
         </div>
         <div class="neu-card space-y-1.5 p-5">
           <h3 class="text-sm font-extrabold">Can I continue an unfinished Focus Timer session on another device?</h3>
-          <p class="text-xs text-slate-500">Yes. Saving early stores your remaining time in PostgreSQL so you can resume seamlessly on Web or Mobile.</p>
+          <p class="text-xs text-slate-500">Yes. Saving early stores your remaining time in the database so you can resume seamlessly on Web or Mobile.</p>
         </div>
         <div class="neu-card space-y-1.5 p-5">
-          <h3 class="text-sm font-extrabold">Does Subjects prevent overlapping class schedules?</h3>
-          <p class="text-xs text-slate-500">Yes. Humanon checks day and time conflicts per semester automatically while allowing 1st and 2nd Semester schedules to differ.</p>
+          <h3 class="text-sm font-extrabold">Does Humanon prevent overlapping schedules?</h3>
+          <p class="text-xs text-slate-500">Yes. Humanon checks day and time conflicts automatically within each semester or Year-Round routine scope.</p>
         </div>
         <div class="neu-card space-y-1.5 p-5">
-          <h3 class="text-sm font-extrabold">Can I repeat recurring weekly assignments or quizzes?</h3>
-          <p class="text-xs text-slate-500">Yes. Choose Daily, Weekly, or Monthly recurrence when creating a task—completing it automatically spawns the next occurrence.</p>
-        </div>
-        <div class="neu-card space-y-1.5 p-5">
-          <h3 class="text-sm font-extrabold">Can I contact Admin support with screenshots?</h3>
-          <p class="text-xs text-slate-500">Yes. Open Student Support to submit a request with a photo attachment and chat directly with the admin team.</p>
+          <h3 class="text-sm font-extrabold">Can I set recurring daily, weekly, or monthly tasks?</h3>
+          <p class="text-xs text-slate-500">Yes. Choose Daily, Weekly, or Monthly recurrence when creating a task—completing it automatically creates the next occurrence.</p>
         </div>
       </div>
     </section>
@@ -193,7 +193,7 @@
         </div>
         <div>
           <h2 class="text-base font-extrabold text-white">Ready to get organized?</h2>
-          <p class="text-xs text-slate-300">Sign in to your account or create a free student account in seconds.</p>
+          <p class="text-xs text-slate-300">Sign in or create a free Student or Personal / Work account in seconds.</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-3">

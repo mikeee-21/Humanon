@@ -1,4 +1,5 @@
 export type UserRole = "STUDENT" | "ADMIN";
+export type AccountMode = "STUDENT" | "GENERAL";
 export type ThemeMode = "light" | "dark";
 
 export interface User {
@@ -13,9 +14,11 @@ export interface User {
   date_of_birth: string | null;
   avatar_url: string | null;
   role: UserRole;
+  account_mode: AccountMode;
   is_active: boolean;
   course: string;
   year_level: string;
+  occupation: string;
   theme: ThemeMode;
   enable_reminders: boolean;
   reminder_hours: number;
@@ -39,7 +42,7 @@ export interface Subject {
   code: string;
   color: string;
   instructor: string;
-  semester: "1st Semester" | "2nd Semester";
+  semester: "1st Semester" | "2nd Semester" | "Year-Round";
   schedule_summary: string;
   schedules: ClassSchedule[];
   total_tasks: number;
@@ -60,10 +63,20 @@ export interface Task {
   subject_detail: { id: number; name: string; code: string; color: string } | null;
   title: string;
   description: string;
-  task_type: "ASSIGNMENT" | "QUIZ" | "EXAM" | "PROJECT" | "OTHERS";
+  task_type:
+    | "ASSIGNMENT"
+    | "QUIZ"
+    | "EXAM"
+    | "PROJECT"
+    | "WORK"
+    | "PERSONAL"
+    | "MEETING"
+    | "ERRAND"
+    | "HABIT"
+    | "OTHERS";
   priority: 1 | 2 | 3;
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
-  due_date: string;
+  due_date: string | null;
   estimated_minutes: number;
   subtasks: Subtask[];
   subtasks_total: number;
@@ -112,6 +125,7 @@ export interface AnnouncementItem {
   status_label: string;
   publish_at: string | null;
   expires_at: string | null;
+  target_mode: "" | "STUDENT" | "GENERAL";
   target_course: string;
   target_year_level: string;
   audience_display: string;

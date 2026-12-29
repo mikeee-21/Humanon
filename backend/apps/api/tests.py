@@ -219,3 +219,75 @@ class HumanonBackendTestSuite(TestCase):
         react = api.patch(f"/api/v1/admin/users/{self.student.id}/status/", {"is_active": True}, format="json")
         self.assertEqual(react.status_code, 200)
         self.assertTrue(react.data["is_active"])
+
+    def test_general_personal_work_mode_and_flexible_tasks(self):
+        api = APIClient()
+        reg = api.post(
+            "/api/v1/auth/register/",
+            {
+                "account_mode": "GENERAL",
+                "first_name": "Alex",
+                "last_name": "Reyes",
+                "date_of_birth": "1998-06-20",
+                "occupation": "Software Engineer",
+                "username": "alex_work",
+                "email": "alex@work.test",
+                "password": "Password123",
+            },
+            format="json",
+        )
+        self.assertEqual(reg.status_code, 201)
+        self.assertEqual(reg.data["user"]["account_mode"], "GENERAL")
+        self.assertEqual(reg.data["user"]["occupation"], "Software Engineer")
+        api.credentials(HTTP_AUTHORIZATION=f"Bearer {reg.data['access']}")
+
+        # Onboarding should show for a brand new account
+        dash = api.get("/api/v1/dashboard/")
+        self.assertEqual(dash.status_code, 200)
+        self.assertTrue(dash.data["onboarding"]["show"])
+
+        # Year-Round category + flexible task with no deadline
+        cat = api.post(
+            "/api/v1/subjects/",
+            {
+                "name": "Client Work",
+                "code": "WORK",
+                "semester": "Year-Round",
+                "color": "#047857",
+                "schedules": [{"day_of_week": 0, "start_time": "09:00", "end_time": "11:00"}],
+            },
+            format="json",
+        )
+        self.assertEqual(cat.status_code, 201)
+        self.assertEqual(cat.data["semester"], "Year-Round")
+
+        flex = api.post(
+            "/api/v1/tasks/",
+            {
+                "title": "Refactor deployment scripts",
+                "subject": cat.data["id"],
+                "task_type": "WORK",
+                "priority": 2,
+                "status": "PENDING",
+                "due_date": None,
+            },
+            format="json",
+        )
+        self.assertEqual(flex.status_code, 201)
+        self.assertIsNone(flex.data["due_date"])
+        self.assertFalse(flex.data["is_overdue"])
+
+        # Calendar excludes undated tasks cleanly, analytics works, and mode switches cleanly
+        cal = api.get("/api/v1/calendar/")
+        self.assertEqual(cal.status_code, 200)
+        self.assertEqual(len(cal.data["tasks"]), 0)
+        self.assertEqual(len(cal.data["class_schedules"]), 1)
+
+        analytics = api.get("/api/v1/analytics/summary/")
+        self.assertEqual(analytics.status_code, 200)
+
+        # Switch back to STUDENT mode without losing data
+        upd = api.put("/api/v1/auth/settings/", {"account_mode": "STUDENT"}, format="json")
+        self.assertEqual(upd.status_code, 200)
+        self.assertEqual(upd.data["data"]["account_mode"], "STUDENT")
+        self.assertEqual(len(api.get("/api/v1/tasks/").data["results"]), 1)

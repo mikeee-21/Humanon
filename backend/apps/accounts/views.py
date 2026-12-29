@@ -59,8 +59,10 @@ def register_view(request):
             middle_name=data.get("middle_name", "").strip(),
             last_name=data["last_name"],
             date_of_birth=data["date_of_birth"],
+            account_mode=data.get("account_mode", User.AccountMode.STUDENT),
             course=" ".join(data.get("course", "").strip().split()),
             year_level=" ".join(data.get("year_level", "").strip().split()),
+            occupation=" ".join(data.get("occupation", "").strip().split()),
             role=role,
             is_staff=is_first_user,
             is_superuser=is_first_user,
@@ -109,6 +111,7 @@ def profile_view(request):
             updated = form.save(commit=False)
             updated.course = " ".join((updated.course or "").strip().split())
             updated.year_level = " ".join((updated.year_level or "").strip().split())
+            updated.occupation = " ".join((updated.occupation or "").strip().split())
             new_pw = form.cleaned_data.get("new_password")
             if new_pw:
                 updated.set_password(new_pw)
@@ -152,7 +155,7 @@ def settings_view(request):
             "page_subtitle": (
                 "Choose your theme and console preferences"
                 if user.is_admin_role
-                else "Customize theme, reminder lead time, study defaults, and timezone"
+                else "Switch workspace mode (Student / Personal & Work), theme, reminders, and timezone"
             ),
         },
     )

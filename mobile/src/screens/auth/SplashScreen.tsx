@@ -137,7 +137,7 @@ export function SplashScreen() {
               Humanon
             </Text>
             <Text style={{ color: palette.muted }} className="mt-1.5 text-xs font-semibold tracking-wider uppercase">
-              Study &amp; Task Planner
+              Task &amp; Focus Planner
             </Text>
           </Animated.View>
         </View>

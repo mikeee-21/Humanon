@@ -4,11 +4,15 @@ import * as Haptics from "expo-haptics";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
 import { StudySession, Task } from "../../api/types";
+import { useAuth } from "../../auth/AuthContext";
 import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
+import { getWorkspaceLabels } from "../../utils/workspace";
 
 export function FocusScreen({ route }: any) {
   const { palette } = useTheme();
+  const { user } = useAuth();
+  const ws = getWorkspaceLabels(user);
   const qc = useQueryClient();
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS");
   const [plannedMins, setPlannedMins] = useState(25);
@@ -146,7 +150,7 @@ export function FocusScreen({ route }: any) {
         <NeuCard className="items-center gap-4 p-6">
           <View className="flex-row gap-2">
             <NeuPill
-              label="Study"
+              label={ws.focusModeLabel}
               active={mode === "FOCUS"}
               onPress={() => { setRunning(false); setMode("FOCUS"); setPlannedMins(25); setRemainingSecs(1500); }}
             />
@@ -192,7 +196,7 @@ export function FocusScreen({ route }: any) {
               Focusing On Task (Optional)
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              <NeuPill label="General Study" active={selectedTaskId === null} onPress={() => setSelectedTaskId(null)} />
+              <NeuPill label={ws.focusGeneralLabel} active={selectedTaskId === null} onPress={() => setSelectedTaskId(null)} />
               {activeTasks.map((t) => (
                 <NeuPill
                   key={t.id}

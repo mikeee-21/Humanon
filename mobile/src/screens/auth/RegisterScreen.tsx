@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { ArrowLeft } from "lucide-react-native";
 import { useAuth } from "../../auth/AuthContext";
-import { NeuButton, NeuCard, NeuInput, NeuScreen } from "../../components/NeuUI";
+import { NeuButton, NeuCard, NeuInput, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
 
 export function RegisterScreen({ navigation }: any) {
@@ -10,12 +10,14 @@ export function RegisterScreen({ navigation }: any) {
   const { palette } = useTheme();
   const [step, setStep] = useState<1 | 2>(1);
   const [form, setForm] = useState({
+    account_mode: "STUDENT" as "STUDENT" | "GENERAL",
     first_name: "",
     middle_name: "",
     last_name: "",
     date_of_birth: "",
     course: "",
     year_level: "",
+    occupation: "",
     username: "",
     email: "",
     password: "",
@@ -81,18 +83,46 @@ export function RegisterScreen({ navigation }: any) {
                 Create Account
               </Text>
               <Text style={{ color: palette.muted }} className="text-xs">
-                Step {step} of 2 &bull; {step === 1 ? "Personal & Academic Info" : "Login Details"}
+                Step {step} of 2 &bull; {step === 1 ? "Workspace & Profile" : "Login Details"}
               </Text>
             </View>
 
             {step === 1 ? (
               <>
+                <View className="gap-1.5">
+                  <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+                    Workspace Mode
+                  </Text>
+                  <View className="flex-row gap-2">
+                    <NeuPill
+                      label="Student / Academic"
+                      active={form.account_mode === "STUDENT"}
+                      onPress={() => setField("account_mode", "STUDENT")}
+                    />
+                    <NeuPill
+                      label="Personal / Work"
+                      active={form.account_mode === "GENERAL"}
+                      onPress={() => setField("account_mode", "GENERAL")}
+                    />
+                  </View>
+                </View>
                 <NeuInput label="First Name" value={form.first_name} onChangeText={(v) => setField("first_name", v)} placeholder="Juan" />
                 <NeuInput label="Middle Name (Optional)" value={form.middle_name} onChangeText={(v) => setField("middle_name", v)} placeholder="Santos" />
                 <NeuInput label="Last Name" value={form.last_name} onChangeText={(v) => setField("last_name", v)} placeholder="Dela Cruz" />
                 <NeuInput label="Date of Birth (YYYY-MM-DD)" value={form.date_of_birth} onChangeText={(v) => setField("date_of_birth", v)} placeholder="2004-05-15" />
-                <NeuInput label="Course (Optional)" value={form.course} onChangeText={(v) => setField("course", v)} placeholder="e.g. BSIT" />
-                <NeuInput label="Year Level (Optional)" value={form.year_level} onChangeText={(v) => setField("year_level", v)} placeholder="e.g. 4th Year" />
+                {form.account_mode === "GENERAL" ? (
+                  <NeuInput
+                    label="Occupation / Role (Optional)"
+                    value={form.occupation}
+                    onChangeText={(v) => setField("occupation", v)}
+                    placeholder="e.g. Software Developer"
+                  />
+                ) : (
+                  <>
+                    <NeuInput label="Course (Optional)" value={form.course} onChangeText={(v) => setField("course", v)} placeholder="e.g. BSIT" />
+                    <NeuInput label="Year Level (Optional)" value={form.year_level} onChangeText={(v) => setField("year_level", v)} placeholder="e.g. 4th Year" />
+                  </>
+                )}
                 <NeuButton title="Next" primary onPress={handleNext} />
               </>
             ) : (

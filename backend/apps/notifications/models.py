@@ -9,6 +9,11 @@ class Announcement(models.Model):
         WARNING = "WARNING", "Warning"
         URGENT = "URGENT", "Urgent"
 
+    class TargetMode(models.TextChoices):
+        ALL = "", "All Users"
+        STUDENT = "STUDENT", "Students Only"
+        GENERAL = "GENERAL", "Personal / Work Only"
+
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -26,6 +31,7 @@ class Announcement(models.Model):
     is_active = models.BooleanField(default=True, db_index=True)
     publish_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)
+    target_mode = models.CharField(max_length=20, choices=TargetMode.choices, blank=True, default="")
     target_course = models.CharField(max_length=100, blank=True, default="")
     target_year_level = models.CharField(max_length=50, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -48,8 +54,16 @@ class Announcement(models.Model):
 
     @property
     def audience_display(self) -> str:
-        parts = [p for p in [self.target_course, self.target_year_level] if p]
-        return " · ".join(parts) if parts else "All Students"
+        parts = []
+        if self.target_mode == self.TargetMode.STUDENT:
+            parts.append("Students Only")
+        elif self.target_mode == self.TargetMode.GENERAL:
+            parts.append("Personal / Work")
+        if self.target_course:
+            parts.append(self.target_course)
+        if self.target_year_level:
+            parts.append(self.target_year_level)
+        return " · ".join(parts) if parts else "All Users"
 
     def __str__(self) -> str:
         return f"[{self.level}] {self.title}"

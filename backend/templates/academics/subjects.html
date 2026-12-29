@@ -2,15 +2,15 @@
 {% block content %}
 <div class="neu-card flex flex-wrap items-center justify-between gap-4 p-5">
   <div>
-    <h2 class="text-base font-extrabold tracking-tight">Your Subjects</h2>
-    <p class="text-xs text-slate-500">{{ total_subjects }} subject{{ total_subjects|pluralize }} &bull; {{ total_active }} active task{{ total_active|pluralize }}</p>
+    <h2 class="text-base font-extrabold tracking-tight">Your {{ ws.group_plural|default:"Subjects" }}</h2>
+    <p class="text-xs text-slate-500">{{ total_subjects }} {{ ws.group_singular|default:"subject"|lower }}{{ total_subjects|pluralize }} &bull; {{ total_active }} active task{{ total_active|pluralize }}</p>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <a href="{% url 'academics:subjects_export_csv' %}" class="neu-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold">
       <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Export CSV</span>
     </a>
     <button type="button" onclick="openSubjectModal()" class="neu-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold">
-      <i data-lucide="plus" class="h-4 w-4"></i><span>Add Subject</span>
+      <i data-lucide="plus" class="h-4 w-4"></i><span>Add {{ ws.group_singular|default:"Subject" }}</span>
     </button>
   </div>
 </div>
@@ -31,7 +31,7 @@
                 <h3 class="text-base font-extrabold tracking-tight">{{ s.name }}</h3>
                 {% if s.code %}<span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white" style="background:{{ s.color }}">{{ s.code }}</span>{% endif %}
               </div>
-              <p class="mt-0.5 text-xs text-slate-500">{{ s.instructor|default:"No instructor set" }}</p>
+              <p class="mt-0.5 text-xs text-slate-500">{% if s.instructor %}{{ s.instructor }}{% elif ws.is_general %}General category{% else %}No instructor set{% endif %}</p>
             </div>
           </div>
           <div class="flex shrink-0 items-center gap-1.5">
@@ -81,8 +81,8 @@
     {% endwith %}
   {% empty %}
     <div class="neu-card space-y-2 p-10 text-center sm:col-span-2">
-      <p class="text-sm font-bold">No subjects added yet</p>
-      <p class="text-xs text-slate-500">Click "+ Add Subject" above to add your classes and conflict-free weekly schedules.</p>
+      <p class="text-sm font-bold">No {{ ws.group_plural|default:"subjects"|lower }} added yet</p>
+      <p class="text-xs text-slate-500">Click "+ Add {{ ws.group_singular|default:"Subject" }}" above to organize your tasks and conflict-free {{ ws.schedule_plural|default:"weekly schedules"|lower }}.</p>
     </div>
   {% endfor %}
 </div>
@@ -92,8 +92,8 @@
   <div class="neu-modal-panel max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
     <div class="mb-4 flex items-center justify-between border-b border-slate-300/20 pb-3.5">
       <div>
-        <h2 id="subj-modal-heading" class="text-lg font-extrabold">Add Subject</h2>
-        <p class="text-xs text-slate-500">Weekly class times are checked for overlaps per semester</p>
+        <h2 id="subj-modal-heading" class="text-lg font-extrabold">Add {{ ws.group_singular|default:"Subject" }}</h2>
+        <p class="text-xs text-slate-500">Weekly time blocks are automatically checked for overlaps</p>
       </div>
       <button type="button" onclick="closeSubjectModal()" class="neu-btn flex h-9 w-9 items-center justify-center rounded-xl"><i data-lucide="x" class="h-4 w-4"></i></button>
     </div>
@@ -104,30 +104,37 @@
       <input type="hidden" name="schedules_json" id="subj-schedules-json" value="[]" />
 
       <div>
-        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Subject Name</label>
-        <input id="subj-name" type="text" name="name" required minlength="2" maxlength="100" placeholder="e.g., Web Systems" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_singular|default:"Subject" }} Name</label>
+        <input id="subj-name" type="text" name="name" required minlength="2" maxlength="100" placeholder="{{ ws.group_name_placeholder|default:'e.g., Web Systems' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Code</label>
-          <input id="subj-code" type="text" name="code" maxlength="30" placeholder="e.g., IT-302" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_code_label|default:"Code" }}</label>
+          <input id="subj-code" type="text" name="code" maxlength="30" placeholder="{{ ws.group_code_placeholder|default:'e.g., IT-302' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
         </div>
         <div>
-          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Semester</label>
+          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{% if ws.is_general %}Schedule Scope{% else %}Semester{% endif %}</label>
           <select id="subj-semester" name="semester" class="neu-input w-full px-3 py-2.5 text-sm font-semibold">
-            <option value="1st Semester">1st Semester</option>
-            <option value="2nd Semester">2nd Semester</option>
+            {% if ws.is_general %}
+              <option value="Year-Round">Year-Round / Ongoing</option>
+              <option value="1st Semester">1st Semester</option>
+              <option value="2nd Semester">2nd Semester</option>
+            {% else %}
+              <option value="1st Semester">1st Semester</option>
+              <option value="2nd Semester">2nd Semester</option>
+              <option value="Year-Round">Year-Round / Ongoing</option>
+            {% endif %}
           </select>
         </div>
       </div>
       <div>
-        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Instructor</label>
-        <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="e.g., Prof. Reyes" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_lead_label|default:"Instructor" }}</label>
+        <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="{{ ws.group_lead_placeholder|default:'e.g., Prof. Reyes' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
       </div>
 
-      <!-- Structured Class Schedule Builder -->
+      <!-- Structured Schedule Builder -->
       <div class="neu-inset space-y-3 p-3.5">
-        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Class Schedule Slots</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.schedule_slot_heading|default:"Class Schedule Slots" }}</p>
         <div class="grid grid-cols-3 gap-2">
           <select id="slot-day" class="neu-input px-2.5 py-2 text-xs font-bold">
             {% for val, label in day_choices %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
@@ -136,7 +143,7 @@
           <input id="slot-end" type="time" value="10:30" class="neu-input px-2.5 py-2 text-xs font-bold" />
         </div>
         <button type="button" onclick="addScheduleSlot()" class="neu-btn flex w-full items-center justify-center gap-1.5 py-2 text-xs font-bold">
-          <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Add Class Time</span>
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>{{ ws.schedule_add_btn|default:"Add Class Time" }}</span>
         </button>
         <div id="schedule-slots-list" class="space-y-1.5"></div>
       </div>
@@ -200,12 +207,16 @@
   }
   function removeSlot(idx) { slots.splice(idx, 1); renderSlots(); }
 
+  const GROUP_LABEL = "{{ ws.group_singular|default:'Subject'|escapejs }}";
+  const DEFAULT_SEM = "{{ ws.default_semester|default:'1st Semester'|escapejs }}";
+
   function openSubjectModal() {
-    document.getElementById("subj-modal-heading").textContent = "Add Subject";
-    document.getElementById("subj-submit-btn").textContent = "Save Subject";
+    document.getElementById("subj-modal-heading").textContent = `Add ${GROUP_LABEL}`;
+    document.getElementById("subj-submit-btn").textContent = `Save ${GROUP_LABEL}`;
     document.getElementById("subj-id").value = "";
     document.getElementById("subject-form").reset();
-    document.getElementById("subj-color").value = "#4f46e5";
+    document.getElementById("subj-semester").value = DEFAULT_SEM;
+    document.getElementById("subj-color").value = "#047857";
     slots = [];
     renderSlots();
     const m = document.getElementById("subject-modal");
@@ -214,8 +225,8 @@
 
   function openEditSubject(btn) {
     const d = btn.dataset;
-    document.getElementById("subj-modal-heading").textContent = "Edit Subject";
-    document.getElementById("subj-submit-btn").textContent = "Update Subject";
+    document.getElementById("subj-modal-heading").textContent = `Edit ${GROUP_LABEL}`;
+    document.getElementById("subj-submit-btn").textContent = `Update ${GROUP_LABEL}`;
     document.getElementById("subj-id").value = d.id;
     document.getElementById("subj-name").value = d.name;
     document.getElementById("subj-code").value = d.code;

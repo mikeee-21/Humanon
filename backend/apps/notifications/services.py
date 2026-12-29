@@ -27,6 +27,9 @@ def get_published_announcements_qs(now=None):
 
 
 def matches_announcement_audience(announcement: Announcement, student: User) -> bool:
+    if announcement.target_mode:
+        if announcement.target_mode != getattr(student, "account_mode", User.AccountMode.STUDENT):
+            return False
     if announcement.target_course:
         if normalize_audience_label(announcement.target_course).lower() != normalize_audience_label(student.course).lower():
             return False
@@ -66,6 +69,7 @@ def sync_student_notifications(user: User, dispatch_push: bool = False) -> dict:
         horizon = now + timedelta(hours=reminder_hours)
         due_tasks = Task.objects.filter(
             user=user,
+            due_date__isnull=False,
             due_date__lte=horizon,
         ).exclude(status=Task.Status.COMPLETED)
 

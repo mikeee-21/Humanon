@@ -18,29 +18,29 @@ const HERO_IMAGE = require("../../../assets/landing_hero.jpg");
 const FEATURES = [
   {
     icon: CheckSquare,
-    title: "Tasks, Kanban & Repeat",
-    desc: "Track assignments, quizzes, exams, and recurring tasks with smart priority ranking.",
+    title: "Tasks, Checklists & Repeat",
+    desc: "Track work, personal goals, assignments, or exams with optional deadlines and smart priority ranking.",
   },
   {
     icon: Calendar,
     title: "Conflict-Free Schedules",
-    desc: "Structured Mon–Sun class timetables per semester with automatic overlap detection.",
+    desc: "Structured Mon–Sun weekly routines or class timetables with automatic overlap detection.",
   },
   {
     icon: Timer,
     title: "Cross-Device Focus Timer",
-    desc: "Study and break Pomodoro timer synced with your account so progress carries anywhere.",
+    desc: "Focus and break Pomodoro timer synced with your account so progress carries anywhere.",
   },
   {
     icon: Bell,
-    title: "Reminders & Live Support",
-    desc: "Customize deadline reminders, receive targeted announcements, and chat with Admin.",
+    title: "Reminders & Adaptive Modes",
+    desc: "Switch between Student / Academic and Personal / Work modes anytime, plus custom reminders.",
   },
 ];
 
 const STEPS = [
-  { step: "1", title: "Create your account", desc: "Add your course, year level, and preferred reminder window." },
-  { step: "2", title: "Add subjects & deadlines", desc: "Save weekly schedules and tasks — Humanon flags conflicts automatically." },
+  { step: "1", title: "Pick your workspace mode", desc: "Choose Student / Academic or Personal / Work mode—switch anytime in Settings." },
+  { step: "2", title: "Add categories & tasks", desc: "Save weekly schedules and tasks (with or without deadlines)—conflicts are flagged automatically." },
   { step: "3", title: "Stay in sync everywhere", desc: "Use the Focus Timer, check Analytics, and switch seamlessly between Web & Mobile." },
 ];
 
@@ -69,7 +69,7 @@ export function LandingScreen({ navigation }: any) {
                 Humanon
               </Text>
               <Text style={{ color: palette.muted }} className="text-[11px] font-semibold">
-                Study &amp; Task Planner
+                Task &amp; Focus Planner
               </Text>
             </View>
           </View>
@@ -109,17 +109,16 @@ export function LandingScreen({ navigation }: any) {
             >
               <Sparkles color={palette.accentSoftText} size={13} />
               <Text style={{ color: palette.accentSoftText }} className="text-[11px] font-bold">
-                Web + Mobile Academic Planner
+                For Students &amp; Daily Professionals
               </Text>
             </View>
 
             <Text style={{ color: palette.text }} className="text-2xl font-extrabold leading-tight tracking-tight">
-              Organize classes, finish tasks on time, and study with focus.
+              Organize schedules, finish tasks on time, and work with focus.
             </Text>
 
             <Text style={{ color: palette.muted }} className="text-xs leading-5">
-              Humanon puts your tasks, conflict-checked class schedules, cross-device focus timer,
-              deadline reminders, and support in one calm workspace.
+              Choose Student / Academic mode or Personal / Work mode—Humanon puts your tasks, conflict-checked schedules, cross-device focus timer, and reminders in one calm workspace.
             </Text>
 
             <NeuInset className="overflow-hidden p-1.5">
@@ -132,7 +131,7 @@ export function LandingScreen({ navigation }: any) {
 
             <View className="flex-row gap-2">
               {[
-                { label: "Tasks & Repeat", value: "Smart Priority" },
+                { label: "2 Modes", value: "Student & Work" },
                 { label: "Weekly Grid", value: "Overlap Check" },
                 { label: "Focus Timer", value: "Cloud Sync" },
               ].map((stat) => (

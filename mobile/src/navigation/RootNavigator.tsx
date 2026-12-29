@@ -15,6 +15,7 @@ import {
 
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/ThemeContext";
+import { getWorkspaceLabels } from "../utils/workspace";
 import { SplashScreen } from "../screens/auth/SplashScreen";
 import { LandingScreen } from "../screens/auth/LandingScreen";
 import { LoginScreen } from "../screens/auth/LoginScreen";
@@ -45,6 +46,8 @@ const Tab = createBottomTabNavigator();
 
 function StudentTabs() {
   const { palette } = useTheme();
+  const { user } = useAuth();
+  const ws = getWorkspaceLabels(user);
   return (
     <Tab.Navigator
       screenOptions={{
@@ -67,7 +70,7 @@ function StudentTabs() {
       <Tab.Screen
         name="SubjectsTab"
         component={SubjectsScreen}
-        options={{ title: "Subjects", tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} /> }}
+        options={{ title: ws.groupPlural, tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} /> }}
       />
       <Tab.Screen
         name="FocusTab"

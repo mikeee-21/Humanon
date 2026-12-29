@@ -23,6 +23,7 @@ export function AdminAnnouncementsScreen() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [level, setLevel] = useState<"INFO" | "WARNING" | "URGENT">("INFO");
+  const [targetMode, setTargetMode] = useState<"" | "STUDENT" | "GENERAL">("");
   const [targetCourse, setTargetCourse] = useState("");
   const [targetYear, setTargetYear] = useState("");
   const [publishAt, setPublishAt] = useState("");
@@ -38,6 +39,7 @@ export function AdminAnnouncementsScreen() {
     setTitle("");
     setBody("");
     setLevel("INFO");
+    setTargetMode("");
     setTargetCourse("");
     setTargetYear("");
     setPublishAt("");
@@ -49,6 +51,7 @@ export function AdminAnnouncementsScreen() {
     setTitle(a.title);
     setBody(a.body);
     setLevel(a.level);
+    setTargetMode(a.target_mode || "");
     setTargetCourse(a.target_course || "");
     setTargetYear(a.target_year_level || "");
     setPublishAt(toLocalInput(a.publish_at));
@@ -61,6 +64,7 @@ export function AdminAnnouncementsScreen() {
         title: title.trim(),
         body: body.trim(),
         level,
+        target_mode: targetMode,
         target_course: targetCourse.trim(),
         target_year_level: targetYear.trim(),
         publish_at: publishAt.trim() ? new Date(publishAt.trim()).toISOString() : null,
@@ -116,10 +120,30 @@ export function AdminAnnouncementsScreen() {
             <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
               Priority Level
             </Text>
-            <View className="flex-row gap-2">
+            <View className="gap-1.5">
+            <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+              Target Audience Mode
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              <NeuPill label="All Users" active={targetMode === ""} onPress={() => setTargetMode("")} />
+              <NeuPill label="Students Only" active={targetMode === "STUDENT"} onPress={() => setTargetMode("STUDENT")} />
+              <NeuPill label="Personal / Work" active={targetMode === "GENERAL"} onPress={() => setTargetMode("GENERAL")} />
+            </View>
+          </View>
+          <View className="flex-row gap-2">
               {(["INFO", "WARNING", "URGENT"] as const).map((lvl) => (
                 <NeuPill key={lvl} label={lvl} active={level === lvl} onPress={() => setLevel(lvl)} />
               ))}
+            </View>
+          </View>
+          <View className="gap-1.5">
+            <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+              Target Audience Mode
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              <NeuPill label="All Users" active={targetMode === ""} onPress={() => setTargetMode("")} />
+              <NeuPill label="Students Only" active={targetMode === "STUDENT"} onPress={() => setTargetMode("STUDENT")} />
+              <NeuPill label="Personal / Work" active={targetMode === "GENERAL"} onPress={() => setTargetMode("GENERAL")} />
             </View>
           </View>
           <View className="flex-row gap-2">
@@ -128,6 +152,16 @@ export function AdminAnnouncementsScreen() {
             </View>
             <View className="flex-1">
               <NeuInput label="Target Year" value={targetYear} onChangeText={setTargetYear} placeholder="All years" />
+            </View>
+          </View>
+          <View className="gap-1.5">
+            <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+              Target Audience Mode
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              <NeuPill label="All Users" active={targetMode === ""} onPress={() => setTargetMode("")} />
+              <NeuPill label="Students Only" active={targetMode === "STUDENT"} onPress={() => setTargetMode("STUDENT")} />
+              <NeuPill label="Personal / Work" active={targetMode === "GENERAL"} onPress={() => setTargetMode("GENERAL")} />
             </View>
           </View>
           <View className="flex-row gap-2">

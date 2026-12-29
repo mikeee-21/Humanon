@@ -9,6 +9,7 @@ export function AdminUsersScreen() {
   const { palette } = useTheme();
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "DEACTIVATED">("ALL");
+  const [modeFilter, setModeFilter] = useState<"ALL" | "STUDENT" | "GENERAL">("ALL");
   const [sort, setSort] = useState<"newest" | "name" | "tasks" | "focus">("newest");
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -16,11 +17,11 @@ export function AdminUsersScreen() {
   const [deactUser, setDeactUser] = useState<any | null>(null);
   const [reason, setReason] = useState("");
 
-  const params = new URLSearchParams({ status: statusFilter, sort });
+  const params = new URLSearchParams({ status: statusFilter, mode: modeFilter, sort });
   if (search.trim()) params.set("q", search.trim());
 
   const { data, isRefetching, refetch } = useQuery({
-    queryKey: ["admin-users", statusFilter, sort, search],
+    queryKey: ["admin-users", statusFilter, modeFilter, sort, search],
     queryFn: () => apiRequest<any>(`/admin/users/?${params.toString()}`),
   });
 
@@ -39,19 +40,6 @@ export function AdminUsersScreen() {
     onError: (err: any) => Alert.alert("Error", err.message),
   });
 
-  const roleMutation = useMutation({
-    mutationFn: ({ id, role }: { id: number; role: "STUDENT" | "ADMIN" }) =>
-      apiRequest(`/admin/users/${id}/role/`, {
-        method: "PATCH",
-        body: JSON.stringify({ role }),
-      }),
-    onSuccess: () => {
-      Alert.alert("Updated", "User role updated.");
-      qc.invalidateQueries({ queryKey: ["admin-users"] });
-    },
-    onError: (err: any) => Alert.alert("Error", err.message),
-  });
-
   const counts = data?.counts || { all: 0, active: 0, deactivated: 0 };
   const users = data?.data || [];
 
@@ -65,12 +53,18 @@ export function AdminUsersScreen() {
           User Management
         </Text>
 
-        <NeuInput value={search} onChangeText={setSearch} placeholder="Search name, username, email, or course..." />
+        <NeuInput value={search} onChangeText={setSearch} placeholder="Search name, username, email, course, or role..." />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <NeuPill label={`All (${counts.all})`} active={statusFilter === "ALL"} onPress={() => setStatusFilter("ALL")} />
           <NeuPill label={`Active (${counts.active})`} active={statusFilter === "ACTIVE"} onPress={() => setStatusFilter("ACTIVE")} />
           <NeuPill label={`Deactivated (${counts.deactivated})`} active={statusFilter === "DEACTIVATED"} onPress={() => setStatusFilter("DEACTIVATED")} />
+        </ScrollView>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <NeuPill label="All Modes" active={modeFilter === "ALL"} onPress={() => setModeFilter("ALL")} />
+          <NeuPill label={`Student (${counts.student ?? 0})`} active={modeFilter === "STUDENT"} onPress={() => setModeFilter("STUDENT")} />
+          <NeuPill label={`Personal / Work (${counts.general ?? 0})`} active={modeFilter === "GENERAL"} onPress={() => setModeFilter("GENERAL")} />
         </ScrollView>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -98,13 +92,23 @@ export function AdminUsersScreen() {
                       @{u.username} &bull; {u.email}
                     </Text>
                   </View>
-                  <View
-                    style={{ backgroundColor: u.is_active ? "rgba(16,185,129,0.16)" : "rgba(244,63,94,0.16)" }}
-                    className="rounded-full px-2.5 py-0.5"
-                  >
-                    <Text style={{ color: u.is_active ? "#059669" : "#e11d48" }} className="text-[10px] font-extrabold">
-                      {u.is_active ? "ACTIVE" : "DEACTIVATED"}
-                    </Text>
+                  <View className="items-end gap-1">
+                    <View
+                      style={{ backgroundColor: u.is_active ? "rgba(16,185,129,0.16)" : "rgba(244,63,94,0.16)" }}
+                      className="rounded-full px-2.5 py-0.5"
+                    >
+                      <Text style={{ color: u.is_active ? "#059669" : "#e11d48" }} className="text-[10px] font-extrabold">
+                        {u.is_active ? "ACTIVE" : "DEACTIVATED"}
+                      </Text>
+                    </View>
+                    <View
+                      style={{ backgroundColor: u.account_mode === "GENERAL" ? "rgba(14,165,233,0.16)" : "rgba(100,116,139,0.16)" }}
+                      className="rounded-full px-2.5 py-0.5"
+                    >
+                      <Text style={{ color: u.account_mode === "GENERAL" ? "#0284c7" : palette.muted }} className="text-[10px] font-bold">
+                        {u.account_mode === "GENERAL" ? "Personal / Work" : "Student"}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -116,12 +120,12 @@ export function AdminUsersScreen() {
                   </NeuInset>
                   <NeuInset className="px-2.5 py-1">
                     <Text style={{ color: palette.textSecondary }} className="text-[11px] font-bold">
-                      {u.subject_count} subjects
+                      {u.subject_count} {u.account_mode === "GENERAL" ? "categories" : "subjects"}
                     </Text>
                   </NeuInset>
                   <NeuInset className="px-2.5 py-1">
                     <Text style={{ color: palette.textSecondary }} className="text-[11px] font-bold">
-                      {u.focus_minutes}m studied
+                      {u.focus_minutes}m focused
                     </Text>
                   </NeuInset>
                 </View>
@@ -129,7 +133,9 @@ export function AdminUsersScreen() {
                 {open ? (
                   <NeuInset className="gap-1">
                     <Text style={{ color: palette.text }} className="text-xs font-bold">
-                      Course / Year: {u.course || "—"} {u.year_level || ""}
+                      {u.account_mode === "GENERAL"
+                        ? `Role / Focus: ${u.occupation || "—"}`
+                        : `Course / Year: ${u.course || "—"} ${u.year_level || ""}`}
                     </Text>
                     <Text style={{ color: palette.muted }} className="text-xs">
                       DOB: {u.date_of_birth || "Not set"} &bull; Joined {new Date(u.date_joined).toLocaleDateString()}
@@ -139,16 +145,6 @@ export function AdminUsersScreen() {
 
                 <View className="flex-row flex-wrap justify-end gap-2 pt-1">
                   <NeuButton title={open ? "Hide" : "Details"} onPress={() => setExpandedId(open ? null : u.id)} className="px-3 py-1.5" />
-                  <NeuButton
-                    title="Make Admin"
-                    onPress={() =>
-                      Alert.alert("Promote to Admin?", `Grant administrator access to @${u.username}?`, [
-                        { text: "Cancel", style: "cancel" },
-                        { text: "Promote", onPress: () => roleMutation.mutate({ id: u.id, role: "ADMIN" }) },
-                      ])
-                    }
-                    className="px-3 py-1.5"
-                  />
                   {u.is_active ? (
                     <NeuButton title="Deactivate" danger onPress={() => setDeactUser(u)} className="px-3 py-1.5" />
                   ) : (
@@ -166,7 +162,7 @@ export function AdminUsersScreen() {
         ) : (
           <NeuCard className="items-center py-10">
             <Text style={{ color: palette.muted }} className="text-xs font-bold">
-              No matching student accounts found.
+              No matching user accounts found.
             </Text>
           </NeuCard>
         )}
@@ -181,7 +177,7 @@ export function AdminUsersScreen() {
               Deactivate @{deactUser?.username}
             </Text>
             <Text style={{ color: palette.muted }} className="text-xs">
-              This student will be unable to sign in until reactivated. A reason is required for the audit log.
+              This user will be unable to sign in until reactivated. A reason is required for the audit log.
             </Text>
             <NeuInput label="Reason" value={reason} onChangeText={setReason} multiline placeholder="Enter reason..." />
             <View className="flex-row gap-3">
