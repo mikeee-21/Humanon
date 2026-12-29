@@ -1,12 +1,15 @@
-import React, { useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
 import { Subject, Subtask, Task } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
-import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen, PriorityBadge } from "../../components/NeuUI";
+import { NeuBottomSheetModal, NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen, PriorityBadge } from "../../components/NeuUI";
+import { syncTaskReminders } from "../../services/reminders";
 import { useTheme } from "../../theme/ThemeContext";
 import { getWorkspaceLabels } from "../../utils/workspace";
+
+type ReminderMode = "DEFAULT" | "15M" | "1H" | "1D" | "CUSTOM" | "OFF";
 
 const STATUS_OPTIONS: Array<{ value: Task["status"]; label: string }> = [
   { value: "PENDING", label: "To Do" },
@@ -49,6 +52,8 @@ export function TasksScreen() {
   const [status, setStatus] = useState<Task["status"]>("PENDING");
   const [dueDate, setDueDate] = useState(() => toLocalDateTimeInput());
   const [noDeadline, setNoDeadline] = useState(false);
+  const [reminderMode, setReminderMode] = useState<ReminderMode>("DEFAULT");
+  const [customRemindAt, setCustomRemindAt] = useState("");
   const [priority, setPriority] = useState<1 | 2 | 3>(2);
   const [recurrence, setRecurrence] = useState<Task["recurrence"]>("NONE");
   const [selectedSubject, setSelectedSubject] = useState<number | null>(null);
@@ -74,6 +79,13 @@ export function TasksScreen() {
     queryFn: () => apiRequest<Subject[]>("/subjects/"),
   });
 
+  // Keep native device scheduled notifications in sync with active tasks
+  useEffect(() => {
+    if (filter === "ALL" && !search.trim() && subjectFilter === null && data?.results) {
+      syncTaskReminders(data.results, user);
+    }
+  }, [data?.results, filter, search, subjectFilter, user]);
+
   const resetForm = () => {
     setEditingId(null);
     setTitle("");
@@ -82,6 +94,8 @@ export function TasksScreen() {
     setStatus("PENDING");
     setDueDate(toLocalDateTimeInput());
     setNoDeadline(false);
+    setReminderMode("DEFAULT");
+    setCustomRemindAt("");
     setPriority(2);
     setRecurrence("NONE");
     setSelectedSubject(null);
@@ -108,6 +122,16 @@ export function TasksScreen() {
     } else {
       setNoDeadline(true);
       setDueDate("");
+    }
+    if (t.reminder_enabled === false) {
+      setReminderMode("OFF");
+      setCustomRemindAt("");
+    } else if (t.remind_at) {
+      setReminderMode("CUSTOM");
+      setCustomRemindAt(toLocalDateTimeInput(t.remind_at));
+    } else {
+      setReminderMode("DEFAULT");
+      setCustomRemindAt("");
     }
     setPriority(t.priority || 2);
     setRecurrence(t.recurrence || "NONE");
@@ -159,13 +183,34 @@ export function TasksScreen() {
   const saveMutation = useMutation({
     mutationFn: () => {
       let dueIso: string | null = null;
+      let parsedDueObj: Date | null = null;
       if (!noDeadline && dueDate.trim()) {
         const parsedDue = new Date(dueDate.trim());
         if (Number.isNaN(parsedDue.getTime())) {
           throw new Error("Invalid due date format. Use YYYY-MM-DDTHH:MM or tap a quick date chip.");
         }
+        parsedDueObj = parsedDue;
         dueIso = parsedDue.toISOString();
       }
+
+      const reminderEnabled = reminderMode !== "OFF";
+      let remindIso: string | null = null;
+      if (reminderEnabled) {
+        if (reminderMode === "CUSTOM" && customRemindAt.trim()) {
+          const parsedRem = new Date(customRemindAt.trim());
+          if (Number.isNaN(parsedRem.getTime())) {
+            throw new Error("Invalid custom reminder time. Use YYYY-MM-DDTHH:MM.");
+          }
+          remindIso = parsedRem.toISOString();
+        } else if (reminderMode === "15M" && parsedDueObj) {
+          remindIso = new Date(parsedDueObj.getTime() - 15 * 60 * 1000).toISOString();
+        } else if (reminderMode === "1H" && parsedDueObj) {
+          remindIso = new Date(parsedDueObj.getTime() - 60 * 60 * 1000).toISOString();
+        } else if (reminderMode === "1D" && parsedDueObj) {
+          remindIso = new Date(parsedDueObj.getTime() - 24 * 60 * 60 * 1000).toISOString();
+        }
+      }
+
       const hrs = Math.max(0, Math.min(24, Number(estHours) || 0));
       const mins = Math.max(0, Math.min(59, Number(estMinutes) || 0));
       const totalEstimated = hrs * 60 + mins || user?.default_estimated_minutes || 60;
@@ -181,6 +226,8 @@ export function TasksScreen() {
         estimated_minutes: totalEstimated,
         subtasks,
         due_date: dueIso,
+        remind_at: remindIso,
+        reminder_enabled: reminderEnabled,
       };
       return editingId
         ? apiRequest(`/tasks/${editingId}/`, { method: "PUT", body: JSON.stringify(payload) })
@@ -327,6 +374,11 @@ export function TasksScreen() {
 
               <Text style={{ color: t.is_overdue ? "#e11d48" : palette.muted }} className="text-xs font-semibold">
                 {t.due_date ? `Due ${new Date(t.due_date).toLocaleString()}` : "Flexible (No deadline)"}
+                {t.reminder_enabled === false
+                  ? " • Reminder off"
+                  : t.remind_at
+                  ? ` • Remind ${new Date(t.remind_at).toLocaleString()}`
+                  : ""}
               </Text>
 
               {t.subtasks_total > 0 ? (
@@ -370,17 +422,13 @@ export function TasksScreen() {
         )}
       </ScrollView>
 
-      {/* Add / Edit Task Modal (Full Web Parity) */}
-      <Modal visible={modalOpen} animationType="slide" transparent>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <View className="flex-1 justify-end bg-black/35">
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}>
-            <NeuCard animated={false} className="gap-3.5 rounded-b-none p-6">
+      {/* Add / Edit Task Modal (Full Web Parity + Safe Top Clearance) */}
+      <NeuBottomSheetModal visible={modalOpen} onClose={() => setModalOpen(false)}>
               <Text style={{ color: palette.text }} className="text-lg font-extrabold">
                 {editingId ? "Edit Task" : "Add New Task"}
               </Text>
 
-              <NeuInput label="Task Title" value={title} onChangeText={setTitle} placeholder="e.g., Chapter 4 Reflection Paper" />
+              <NeuInput label="Task Title" value={title} onChangeText={setTitle} placeholder={ws.taskPlaceholder} />
 
               {subjects.length > 0 ? (
                 <View className="gap-1.5">
@@ -506,11 +554,57 @@ export function TasksScreen() {
                 </View>
               </View>
 
-              {/* Estimated Study Time */}
+              {/* Per-Task Reminder Selector */}
+              <NeuInset className="gap-2">
+                <View className="flex-row items-center justify-between">
+                  <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+                    Reminder Alert
+                  </Text>
+                  <Text style={{ color: palette.muted }} className="text-[11px]">
+                    Default: {user?.reminder_hours ?? 48}h before
+                  </Text>
+                </View>
+                <View className="flex-row flex-wrap gap-1.5">
+                  {(
+                    [
+                      { key: "DEFAULT", label: "Default" },
+                      { key: "15M", label: "15m before" },
+                      { key: "1H", label: "1h before" },
+                      { key: "1D", label: "1d before" },
+                      { key: "CUSTOM", label: "Custom Time" },
+                      { key: "OFF", label: "Off" },
+                    ] as const
+                  ).map((opt) => (
+                    <NeuPill
+                      key={opt.key}
+                      label={opt.label}
+                      active={reminderMode === opt.key}
+                      onPress={() => {
+                        setReminderMode(opt.key);
+                        if (opt.key === "CUSTOM" && !customRemindAt) {
+                          const base = !noDeadline && dueDate ? new Date(dueDate) : new Date(Date.now() + 3600 * 1000);
+                          const target = !noDeadline && dueDate ? new Date(base.getTime() - 30 * 60 * 1000) : base;
+                          setCustomRemindAt(toLocalDateTimeInput(target.toISOString()));
+                        }
+                      }}
+                    />
+                  ))}
+                </View>
+                {reminderMode === "CUSTOM" ? (
+                  <NeuInput
+                    label="Notify Me At (YYYY-MM-DDTHH:MM)"
+                    value={customRemindAt}
+                    onChangeText={setCustomRemindAt}
+                    placeholder="2026-12-30T08:00"
+                  />
+                ) : null}
+              </NeuInset>
+
+              {/* Estimated Study / Focus Time */}
               <NeuInset className="gap-2.5">
                 <View className="flex-row items-center justify-between">
                   <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
-                    Estimated Study Time
+                    {ws.estTimeLabel}
                   </Text>
                   <Text style={{ color: palette.muted }} className="text-[11px]">
                     Default: {user?.default_estimated_minutes ?? 60}m
@@ -552,7 +646,7 @@ export function TasksScreen() {
                 </Text>
                 <View className="flex-row items-center gap-2">
                   <View className="flex-1">
-                    <NeuInput value={newSubtask} onChangeText={setNewSubtask} placeholder="e.g., Outline Chapter 3" />
+                    <NeuInput value={newSubtask} onChangeText={setNewSubtask} placeholder={ws.subtaskPlaceholder} />
                   </View>
                   <NeuButton title="Add" onPress={addSubtask} />
                 </View>
@@ -603,11 +697,7 @@ export function TasksScreen() {
                   className="flex-1"
                 />
               </View>
-            </NeuCard>
-          </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </NeuBottomSheetModal>
     </NeuScreen>
   );
 }

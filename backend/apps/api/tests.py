@@ -291,3 +291,39 @@ class HumanonBackendTestSuite(TestCase):
         self.assertEqual(upd.status_code, 200)
         self.assertEqual(upd.data["data"]["account_mode"], "STUDENT")
         self.assertEqual(len(api.get("/api/v1/tasks/").data["results"]), 1)
+
+    def test_custom_per_task_reminder_and_mute(self):
+        api = APIClient()
+        res = api.post("/api/v1/auth/login/", {"identifier": "juan_dev", "password": "Password123"}, format="json")
+        api.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
+
+        # Undated task with custom remind_at in the past -> triggers notification immediately
+        custom_task = api.post(
+            "/api/v1/tasks/",
+            {
+                "title": "Buy running shoes",
+                "task_type": "PERSONAL",
+                "due_date": None,
+                "remind_at": (timezone.now() - timedelta(minutes=2)).isoformat(),
+                "reminder_enabled": True,
+            },
+            format="json",
+        )
+        self.assertEqual(custom_task.status_code, 201)
+
+        # Dated task with reminder_enabled=False -> stays silent
+        muted_task = api.post(
+            "/api/v1/tasks/",
+            {
+                "title": "Silent backlog task",
+                "due_date": (timezone.now() + timedelta(hours=2)).isoformat(),
+                "reminder_enabled": False,
+            },
+            format="json",
+        )
+        self.assertEqual(muted_task.status_code, 201)
+
+        notifs = api.get("/api/v1/notifications/").data["data"]
+        titles = [n["title"] for n in notifs]
+        self.assertTrue(any("Buy running shoes" in t for t in titles))
+        self.assertFalse(any("Silent backlog task" in t for t in titles))

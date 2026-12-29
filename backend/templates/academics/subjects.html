@@ -31,7 +31,11 @@
                 <h3 class="text-base font-extrabold tracking-tight">{{ s.name }}</h3>
                 {% if s.code %}<span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white" style="background:{{ s.color }}">{{ s.code }}</span>{% endif %}
               </div>
-              <p class="mt-0.5 text-xs text-slate-500">{% if s.instructor %}{{ s.instructor }}{% elif ws.is_general %}General category{% else %}No instructor set{% endif %}</p>
+              {% if s.instructor %}
+                <p class="mt-0.5 text-xs text-slate-500">{{ s.instructor }}</p>
+              {% elif not ws.is_general %}
+                <p class="mt-0.5 text-xs text-slate-500">No instructor set</p>
+              {% endif %}
             </div>
           </div>
           <div class="flex shrink-0 items-center gap-1.5">
@@ -51,7 +55,7 @@
         </div>
 
         <div class="flex flex-wrap gap-1.5 text-[11px] text-slate-500">
-          <span class="neu-inset px-2.5 py-1 font-semibold">{{ s.semester }}</span>
+          {% if not ws.is_general %}<span class="neu-inset px-2.5 py-1 font-semibold">{{ s.semester }}</span>{% endif %}
           {% for sc in s.schedules.all %}
             <span class="neu-inset px-2.5 py-1 font-semibold">{{ sc.formatted_label }}</span>
           {% endfor %}
@@ -107,30 +111,38 @@
         <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_singular|default:"Subject" }} Name</label>
         <input id="subj-name" type="text" name="name" required minlength="2" maxlength="100" placeholder="{{ ws.group_name_placeholder|default:'e.g., Web Systems' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_code_label|default:"Code" }}</label>
-          <input id="subj-code" type="text" name="code" maxlength="30" placeholder="{{ ws.group_code_placeholder|default:'e.g., IT-302' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+      {% if ws.is_general %}
+        <input type="hidden" id="subj-semester" name="semester" value="Year-Round" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_code_label|default:"Tag / Short Label" }}</label>
+            <input id="subj-code" type="text" name="code" maxlength="30" placeholder="{{ ws.group_code_placeholder|default:'e.g., WORK, HOME' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_lead_label|default:"Lead / Team (Optional)" }}</label>
+            <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="{{ ws.group_lead_placeholder|default:'e.g., Design Team, Self' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+          </div>
         </div>
-        <div>
-          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{% if ws.is_general %}Schedule Scope{% else %}Semester{% endif %}</label>
-          <select id="subj-semester" name="semester" class="neu-input w-full px-3 py-2.5 text-sm font-semibold">
-            {% if ws.is_general %}
-              <option value="Year-Round">Year-Round / Ongoing</option>
+      {% else %}
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_code_label|default:"Code" }}</label>
+            <input id="subj-code" type="text" name="code" maxlength="30" placeholder="{{ ws.group_code_placeholder|default:'e.g., IT-302' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Semester</label>
+            <select id="subj-semester" name="semester" class="neu-input w-full px-3 py-2.5 text-sm font-semibold">
               <option value="1st Semester">1st Semester</option>
               <option value="2nd Semester">2nd Semester</option>
-            {% else %}
-              <option value="1st Semester">1st Semester</option>
-              <option value="2nd Semester">2nd Semester</option>
               <option value="Year-Round">Year-Round / Ongoing</option>
-            {% endif %}
-          </select>
+            </select>
+          </div>
         </div>
-      </div>
-      <div>
-        <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_lead_label|default:"Instructor" }}</label>
-        <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="{{ ws.group_lead_placeholder|default:'e.g., Prof. Reyes' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
-      </div>
+        <div>
+          <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{{ ws.group_lead_label|default:"Instructor" }}</label>
+          <input id="subj-instructor" type="text" name="instructor" maxlength="100" placeholder="{{ ws.group_lead_placeholder|default:'e.g., Prof. Reyes' }}" class="neu-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+      {% endif %}
 
       <!-- Structured Schedule Builder -->
       <div class="neu-inset space-y-3 p-3.5">
@@ -182,6 +194,8 @@
     return `${h}:${mStr} ${ampm}`;
   }
 
+  const SCHEDULE_EMPTY_TEXT = "{{ ws.schedule_empty|default:'No class schedule added yet.'|escapejs }}";
+
   function renderSlots() {
     document.getElementById("subj-schedules-json").value = JSON.stringify(slots);
     const host = document.getElementById("schedule-slots-list");
@@ -191,7 +205,7 @@
             <span class="font-bold">${DAYS[s.day_of_week]} ${fmtTime12(s.start_time)} - ${fmtTime12(s.end_time)}</span>
             <button type="button" onclick="removeSlot(${i})" class="font-bold text-rose-500 hover:underline">Remove</button>
           </div>`).join("")
-      : '<p class="text-[11px] text-slate-400">No class schedule added yet.</p>';
+      : `<p class="text-[11px] text-slate-400">${SCHEDULE_EMPTY_TEXT}</p>`;
   }
 
   function addScheduleSlot() {

@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 
 import { apiRequest, clearTokens, getAccessToken, getRefreshToken, saveTokens } from "../api/client";
 import { User } from "../api/types";
+import { clearAllTaskReminders } from "../services/reminders";
 import { useTheme } from "../theme/ThemeContext";
 
 const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ refresh }),
       });
     } catch {}
+    await clearAllTaskReminders();
     await clearTokens();
     setUser(null);
   };

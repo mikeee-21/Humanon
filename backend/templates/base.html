@@ -325,6 +325,45 @@
       });
 
       if (window.lucide) window.lucide.createIcons();
+
+      // Desktop Browser Notification Banner Poller (fires when enabled in Settings)
+      const BROWSER_NOTIFS_ON = {{ user.browser_notifications|yesno:"true,false" }};
+      if (BROWSER_NOTIFS_ON && "Notification" in window && Notification.permission === "granted") {
+        const SEEN_KEY = "humanon_desktop_notified_keys";
+        const getSeen = () => {
+          try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]")); } catch { return new Set(); }
+        };
+        const saveSeen = (set) => {
+          try { localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(set).slice(-120))); } catch {}
+        };
+        async function pollDesktopNotifications() {
+          try {
+            const res = await fetch("{% url 'notifications:poll' %}", { credentials: "same-origin" });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data.browser_notifications || !Array.isArray(data.items)) return;
+            const seen = getSeen();
+            let changed = false;
+            for (const item of data.items) {
+              if (!item.dedupe_key || seen.has(item.dedupe_key)) continue;
+              seen.add(item.dedupe_key);
+              changed = true;
+              const notif = new Notification(item.title, {
+                body: item.message || "Open Humanon to view this task.",
+                icon: "{% static 'images/humanon_logo.png' %}?v=2",
+                tag: item.dedupe_key,
+              });
+              notif.onclick = () => {
+                window.focus();
+                window.location.href = "{% url 'notifications:list' %}";
+              };
+            }
+            if (changed) saveSeen(seen);
+          } catch {}
+        }
+        pollDesktopNotifications();
+        setInterval(pollDesktopNotifications, 60000);
+      }
     })();
   </script>
   <script defer src="{% static 'js/motion.js' %}?v=4"></script>

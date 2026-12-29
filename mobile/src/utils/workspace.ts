@@ -10,6 +10,9 @@ export interface WorkspaceLabels {
   queueHeading: string;
   focusModeLabel: string;
   focusGeneralLabel: string;
+  estTimeLabel: string;
+  taskPlaceholder: string;
+  subtaskPlaceholder: string;
   supportLabel: string;
   defaultSemester: "1st Semester" | "2nd Semester" | "Year-Round";
   defaultTaskType: Task["task_type"];
@@ -55,6 +58,9 @@ export function getWorkspaceLabels(user: User | null | undefined): WorkspaceLabe
       queueHeading: "Up Next",
       focusModeLabel: "Focus",
       focusGeneralLabel: "General Focus",
+      estTimeLabel: "Estimated Duration (Optional)",
+      taskPlaceholder: "e.g., Prepare weekly report or morning workout",
+      subtaskPlaceholder: "e.g., Draft summary, send follow-up",
       supportLabel: "Help & Support",
       defaultSemester: "Year-Round",
       defaultTaskType: "WORK",
@@ -71,6 +77,9 @@ export function getWorkspaceLabels(user: User | null | undefined): WorkspaceLabe
     queueHeading: "What to Study Next",
     focusModeLabel: "Study",
     focusGeneralLabel: "General Study",
+    estTimeLabel: "Estimated Study Time (Optional)",
+    taskPlaceholder: "e.g., Chapter 4 Reflection Paper",
+    subtaskPlaceholder: "e.g., Outline Chapter 3",
     supportLabel: "Student Support",
     defaultSemester: "1st Semester",
     defaultTaskType: "ASSIGNMENT",

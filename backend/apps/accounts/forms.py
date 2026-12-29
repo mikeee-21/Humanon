@@ -177,6 +177,7 @@ class SettingsForm(forms.ModelForm):
     timezone = forms.ChoiceField(choices=COMMON_TIMEZONES)
     reminder_hours = forms.TypedChoiceField(
         choices=[
+            (1, "1 Hour Before"),
             (12, "12 Hours Before"),
             (24, "24 Hours Before"),
             (48, "48 Hours Before"),

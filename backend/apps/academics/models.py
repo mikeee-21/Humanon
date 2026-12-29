@@ -145,6 +145,8 @@ class Task(models.Model):
         db_index=True,
     )
     due_date = models.DateTimeField(null=True, blank=True, db_index=True)
+    remind_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    reminder_enabled = models.BooleanField(default=True)
     estimated_minutes = models.PositiveIntegerField(default=0)
     subtasks = models.JSONField(default=list, blank=True)
     recurrence = models.CharField(

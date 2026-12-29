@@ -67,11 +67,44 @@ def sync_student_notifications(user: User, dispatch_push: bool = False) -> dict:
 
     if reminders_enabled:
         horizon = now + timedelta(hours=reminder_hours)
-        due_tasks = Task.objects.filter(
+        active_tasks = Task.objects.filter(
             user=user,
+            reminder_enabled=True,
+        ).exclude(status=Task.Status.COMPLETED)
+
+        # 1. Custom exact reminder timestamps (works even on tasks without a due_date)
+        custom_due = active_tasks.filter(remind_at__isnull=False, remind_at__lte=now)
+        for task in custom_due:
+            is_overdue = bool(task.due_date and task.due_date < now)
+            notif_type = Notification.Type.OVERDUE if is_overdue else Notification.Type.DUE_SOON
+            stamp = task.remind_at.strftime("%Y-%m-%dT%H:%M")
+            dedupe_key = f"task-{task.id}-CUSTOM-{stamp}"
+            title = f"Overdue: {task.title}" if is_overdue else f"Reminder: {task.title}"
+            msg = task.description[:200] if task.description else (
+                f"Due {timezone.localtime(task.due_date).strftime('%b %d, %I:%M %p').lstrip('0')}"
+                if task.due_date
+                else "Scheduled task reminder"
+            )
+            _, created = Notification.objects.get_or_create(
+                user=user,
+                dedupe_key=dedupe_key,
+                defaults={
+                    "task": task,
+                    "title": title[:200],
+                    "message": msg,
+                    "type": notif_type,
+                    "due_date": task.due_date or task.remind_at,
+                },
+            )
+            if created and dispatch_push:
+                send_expo_push(user, title, msg, {"type": notif_type, "taskId": task.id})
+
+        # 2. Default lead-time reminders for dated tasks without a custom remind_at
+        due_tasks = active_tasks.filter(
+            remind_at__isnull=True,
             due_date__isnull=False,
             due_date__lte=horizon,
-        ).exclude(status=Task.Status.COMPLETED)
+        )
 
         for task in due_tasks:
             is_overdue = task.due_date < now

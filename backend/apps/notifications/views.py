@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -105,6 +106,55 @@ def notifications_view(request):
                 "DISMISSED": len(dismissed),
             },
         },
+    )
+
+
+@login_required
+def notifications_poll_json(request):
+    """Lightweight session-authenticated feed for Web desktop browser notifications."""
+    user = request.user
+    if user.is_admin_role:
+        sync_admin_notifications(user)
+        rows = list(
+            Notification.objects.filter(
+                user=user,
+                is_dismissed=False,
+                is_read=False,
+                type__in=[Notification.Type.SUPPORT, Notification.Type.NEW_STUDENT, Notification.Type.SYSTEM],
+            )[:10]
+        )
+    else:
+        meta = sync_student_notifications(user)
+        qs = Notification.objects.filter(
+            user=user,
+            is_dismissed=False,
+            is_read=False,
+        ).select_related("task", "announcement")[:20]
+        rows = []
+        for n in qs:
+            if n.type in (Notification.Type.OVERDUE, Notification.Type.DUE_SOON):
+                if meta["reminders_disabled"] or not n.task or n.task.deleted_at or n.task.status == Task.Status.COMPLETED:
+                    continue
+            elif n.type == Notification.Type.ANNOUNCEMENT:
+                if n.announcement_id not in meta["visible_announcements"]:
+                    continue
+            rows.append(n)
+
+    return JsonResponse(
+        {
+            "browser_notifications": bool(user.browser_notifications),
+            "unread_count": len(rows),
+            "items": [
+                {
+                    "id": n.id,
+                    "dedupe_key": n.dedupe_key,
+                    "title": n.title,
+                    "message": n.message,
+                    "type": n.type,
+                }
+                for n in rows[:8]
+            ],
+        }
     )
 
 

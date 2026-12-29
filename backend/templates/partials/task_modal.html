@@ -17,12 +17,13 @@
       <input type="hidden" name="next" value="{{ request.get_full_path }}" />
       <input type="hidden" name="priority" id="modal-task-priority" value="2" />
       <input type="hidden" name="status" id="modal-task-status" value="PENDING" />
+      <input type="hidden" name="reminder_mode" id="modal-reminder-mode" value="DEFAULT" />
       <input type="hidden" name="subtasks_json" id="modal-subtasks-json" value="[]" />
 
       <div>
         <label for="modal-task-title" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Task Title</label>
         <input type="text" name="title" id="modal-task-title" required minlength="2" maxlength="200"
-          placeholder="e.g., Chapter 4 Reflection Paper" class="neu-input w-full px-4 py-2.5 text-sm" />
+          placeholder="{{ ws.task_title_placeholder|default:'e.g., Chapter 4 Reflection Paper' }}" class="neu-input w-full px-4 py-2.5 text-sm" />
       </div>
 
       <div class="grid gap-3.5 sm:grid-cols-2">
@@ -114,9 +115,29 @@
         </div>
       </div>
 
+      <!-- Per-Task Reminder Selector -->
+      <div class="neu-inset space-y-2.5 p-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Reminder Alert</span>
+          <span class="text-[11px] text-slate-500">Default: {{ user.reminder_hours }}h before due</span>
+        </div>
+        <div id="modal-reminder-pills" class="flex flex-wrap gap-1.5">
+          <button type="button" data-remind-mode="DEFAULT" class="neu-pill active px-2.5 py-1 text-[11px] font-bold">Default</button>
+          <button type="button" data-remind-mode="15M" class="neu-pill px-2.5 py-1 text-[11px] font-bold">15m before</button>
+          <button type="button" data-remind-mode="1H" class="neu-pill px-2.5 py-1 text-[11px] font-bold">1h before</button>
+          <button type="button" data-remind-mode="1D" class="neu-pill px-2.5 py-1 text-[11px] font-bold">1d before</button>
+          <button type="button" data-remind-mode="CUSTOM" class="neu-pill px-2.5 py-1 text-[11px] font-bold">Custom Time</button>
+          <button type="button" data-remind-mode="OFF" class="neu-pill px-2.5 py-1 text-[11px] font-bold text-slate-500">Off</button>
+        </div>
+        <div id="modal-custom-remind-wrap" class="hidden pt-1">
+          <label for="modal-task-remind" class="mb-1 block text-[11px] font-semibold text-slate-500">Notify Me At (Exact Date &amp; Time)</label>
+          <input type="datetime-local" name="remind_at" id="modal-task-remind" class="neu-input w-full px-3.5 py-2 text-sm font-semibold" />
+        </div>
+      </div>
+
       <div class="neu-inset space-y-2.5 p-3.5">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Estimated Study Time (Optional)</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ ws.est_time_label|default:"Estimated Study Time (Optional)" }}</span>
           <span class="text-[11px] text-slate-500">Default: {{ user.default_estimated_minutes }}m</span>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -146,7 +167,7 @@
       <div>
         <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Steps / Checklist <span class="font-normal opacity-70">(Optional)</span></label>
         <div class="flex gap-2">
-          <input type="text" id="modal-subtask-input" placeholder="e.g., Outline Chapter 3" class="neu-input flex-1 px-3.5 py-2 text-sm" />
+          <input type="text" id="modal-subtask-input" placeholder="{{ ws.subtask_placeholder|default:'e.g., Outline Chapter 3' }}" class="neu-input flex-1 px-3.5 py-2 text-sm" />
           <button type="button" id="modal-add-subtask-btn" class="neu-btn px-3.5 py-2 text-xs font-bold">Add Step</button>
         </div>
         <div id="modal-subtask-list" class="mt-2 space-y-1.5"></div>
@@ -165,6 +186,9 @@
     const modal = document.getElementById("task-modal");
     const prioInput = document.getElementById("modal-task-priority");
     const statusInput = document.getElementById("modal-task-status");
+    const remindModeInput = document.getElementById("modal-reminder-mode");
+    const customRemindWrap = document.getElementById("modal-custom-remind-wrap");
+    const remindAtInput = document.getElementById("modal-task-remind");
     const subJsonInput = document.getElementById("modal-subtasks-json");
     const subListEl = document.getElementById("modal-subtask-list");
     const subInput = document.getElementById("modal-subtask-input");
@@ -175,6 +199,8 @@
     function syncPills() {
       document.querySelectorAll("[data-prio-val]").forEach((b) => b.classList.toggle("active", b.dataset.prioVal === String(prioInput.value)));
       document.querySelectorAll("[data-status-val]").forEach((b) => b.classList.toggle("active", b.dataset.statusVal === String(statusInput.value)));
+      document.querySelectorAll("[data-remind-mode]").forEach((b) => b.classList.toggle("active", b.dataset.remindMode === String(remindModeInput.value)));
+      customRemindWrap?.classList.toggle("hidden", remindModeInput.value !== "CUSTOM");
     }
 
     function renderSubs() {
@@ -199,6 +225,20 @@
     document.getElementById("modal-status-pills")?.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-status-val]");
       if (btn) { statusInput.value = btn.dataset.statusVal; syncPills(); }
+    });
+    document.getElementById("modal-reminder-pills")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-remind-mode]");
+      if (btn) {
+        remindModeInput.value = btn.dataset.remindMode;
+        if (btn.dataset.remindMode === "CUSTOM" && !remindAtInput.value) {
+          const dueVal = document.getElementById("modal-task-due").value;
+          const base = dueVal ? new Date(dueVal) : new Date(Date.now() + 3600 * 1000);
+          const target = dueVal ? new Date(base.getTime() - 30 * 60 * 1000) : base;
+          const pad = (n) => String(n).padStart(2, "0");
+          remindAtInput.value = `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
+        }
+        syncPills();
+      }
     });
     document.querySelectorAll("[data-quick-mins]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -265,6 +305,16 @@
       document.getElementById("modal-task-recurrence").value = task?.recurrence || "NONE";
       prioInput.value = String(task?.priority || 2);
       statusInput.value = task?.status || "PENDING";
+      if (isEdit && task?.reminderEnabled === false) {
+        remindModeInput.value = "OFF";
+        remindAtInput.value = "";
+      } else if (isEdit && task?.remindLocal) {
+        remindModeInput.value = "CUSTOM";
+        remindAtInput.value = task.remindLocal;
+      } else {
+        remindModeInput.value = "DEFAULT";
+        remindAtInput.value = "";
+      }
       syncPills();
 
       const est = Number(task?.estimatedMinutes || 0);

@@ -189,6 +189,12 @@ def tasks_list_view(request):
             if t.status in col_map:
                 col_map[t.status].append(t)
 
+    task_subtasks_map = {str(t.id): (t.subtasks or []) for t in page_obj.object_list}
+    if quick != "TRASH" and view_mode == "KANBAN":
+        for c in kanban_columns:
+            for t in c["tasks"]:
+                task_subtasks_map[str(t.id)] = t.subtasks or []
+
     return render(
         request,
         "academics/tasks.html",
@@ -197,6 +203,7 @@ def tasks_list_view(request):
             "page_subtitle": "Add tasks, organize priorities, or switch between List and Board view",
             "page_obj": page_obj,
             "tasks": page_obj.object_list,
+            "task_subtasks_map": task_subtasks_map,
             "kanban_columns": kanban_columns,
             "counts": counts,
             "quick": quick,
@@ -223,6 +230,8 @@ def task_save_view(request):
     recurrence = request.POST.get("recurrence", Task.Recurrence.NONE)
     subject_id = request.POST.get("subject_id", "").strip()
     due_raw = request.POST.get("due_date", "").strip()
+    remind_mode = request.POST.get("reminder_mode", "DEFAULT").strip().upper()
+    remind_raw = request.POST.get("remind_at", "").strip()
     est_hours = int(request.POST.get("est_hours") or 0)
     est_mins = int(request.POST.get("est_minutes") or 0)
     subtasks_json = request.POST.get("subtasks_json", "[]")
@@ -241,6 +250,21 @@ def task_save_view(request):
     if due_dt and not task_id and status == Task.Status.PENDING and due_dt < timezone.now() - timedelta(minutes=1):
         messages.error(request, "Due date and time cannot be in the past for a new To Do task.")
         return redirect(next_url)
+
+    reminder_enabled = remind_mode != "OFF"
+    remind_dt = None
+    if reminder_enabled:
+        if remind_mode == "CUSTOM" and remind_raw:
+            remind_dt = _parse_due_datetime(remind_raw)
+            if not remind_dt:
+                messages.error(request, "Please choose a valid custom reminder date and time.")
+                return redirect(next_url)
+        elif remind_mode == "15M" and due_dt:
+            remind_dt = due_dt - timedelta(minutes=15)
+        elif remind_mode == "1H" and due_dt:
+            remind_dt = due_dt - timedelta(hours=1)
+        elif remind_mode == "1D" and due_dt:
+            remind_dt = due_dt - timedelta(days=1)
 
     subject = None
     if subject_id.isdigit():
@@ -269,6 +293,8 @@ def task_save_view(request):
         task.priority = priority
         task.subject = subject
         task.due_date = due_dt
+        task.remind_at = remind_dt
+        task.reminder_enabled = reminder_enabled
         task.estimated_minutes = total_mins
         task.subtasks = subtasks
         task.recurrence = recurrence
@@ -288,6 +314,8 @@ def task_save_view(request):
             priority=priority,
             status=status,
             due_date=due_dt,
+            remind_at=remind_dt,
+            reminder_enabled=reminder_enabled,
             estimated_minutes=total_mins,
             subtasks=subtasks,
             recurrence=recurrence,
@@ -555,6 +583,8 @@ def calendar_events_json(request):
                     "description": t.description,
                     "subtasks": t.subtasks or [],
                     "dueLocal": local_due.strftime("%Y-%m-%dT%H:%M"),
+                    "remindLocal": timezone.localtime(t.remind_at).strftime("%Y-%m-%dT%H:%M") if t.remind_at else "",
+                    "reminderEnabled": t.reminder_enabled,
                     "dueTime": local_due.strftime("%I:%M %p").lstrip("0"),
                     "statusLabel": "DONE" if is_done else "OVERDUE" if t.is_overdue else t.get_status_display().upper(),
                 },

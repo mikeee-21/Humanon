@@ -3,9 +3,10 @@ import { Alert, Image, RefreshControl, ScrollView, Switch, Text, View } from "re
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
-import { AccountMode, NotificationItem, SupportTicket } from "../../api/types";
+import { AccountMode, NotificationItem, SupportTicket, Task } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
 import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
+import { sendTestLocalNotification, syncTaskReminders } from "../../services/reminders";
 import { useTheme } from "../../theme/ThemeContext";
 import { getWorkspaceLabels } from "../../utils/workspace";
 
@@ -235,6 +236,7 @@ export function NotificationsScreen() {
 }
 
 const REMINDER_PRESETS = [
+  { label: "1h", hours: 1 },
   { label: "12h", hours: 12 },
   { label: "24h", hours: 24 },
   { label: "48h", hours: 48 },
@@ -342,7 +344,15 @@ export function ProfileSettingsScreen() {
       setCurrentPassword("");
       setNewPassword("");
       await refreshProfile();
-      Alert.alert("Saved", "Profile and settings updated.");
+      if (user?.role === "STUDENT") {
+        const res = await apiRequest<{ results: Task[] }>("/tasks/");
+        await syncTaskReminders(res.results || [], {
+          ...user,
+          enable_reminders: enableReminders,
+          reminder_hours: reminderHours,
+        });
+      }
+      Alert.alert("Saved", "Profile, settings, and phone reminders updated.");
     } catch (err: any) {
       Alert.alert("Error", err.message);
     } finally {
@@ -476,11 +486,22 @@ export function ProfileSettingsScreen() {
                 </View>
               </View>
               <NeuInput
-                label="Default Study Minutes"
+                label="Default Focus Minutes"
                 value={defaultStudyMins}
                 onChangeText={setDefaultStudyMins}
                 keyboardType="numeric"
                 placeholder="60"
+              />
+              <NeuButton
+                title="Send Test Phone Notification (2s)"
+                onPress={async () => {
+                  const ok = await sendTestLocalNotification();
+                  if (ok) {
+                    Alert.alert("Scheduled!", "Watch the top of your phone — a test banner will appear in 2 seconds.");
+                  } else {
+                    Alert.alert("Permission Needed", "Please allow notifications for Humanon in your phone settings.");
+                  }
+                }}
               />
             </>
           ) : null}

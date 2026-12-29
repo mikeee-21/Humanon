@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { RefreshControl, ScrollView, Text, View, Pressable } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
 import { NeuButton, NeuCard, NeuInset, NeuScreen, PriorityBadge } from "../../components/NeuUI";
+import { syncTaskReminders } from "../../services/reminders";
 import { useTheme } from "../../theme/ThemeContext";
 import { useAuth } from "../../auth/AuthContext";
 import { getWorkspaceLabels } from "../../utils/workspace";
@@ -18,6 +19,13 @@ export function TodayScreen({ navigation }: any) {
     queryKey: ["dashboard"],
     queryFn: () => apiRequest<any>("/dashboard/"),
   });
+
+  // Sync device reminders automatically on dashboard load
+  useEffect(() => {
+    if (data?.upcoming && user) {
+      syncTaskReminders(data.upcoming, user);
+    }
+  }, [data?.upcoming, user]);
 
   const toggleMutation = useMutation({
     mutationFn: (id: number) => apiRequest(`/tasks/${id}/toggle/`, { method: "PATCH" }),

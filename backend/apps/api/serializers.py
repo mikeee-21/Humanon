@@ -175,6 +175,8 @@ class TaskSerializer(serializers.ModelSerializer):
             "priority",
             "status",
             "due_date",
+            "remind_at",
+            "reminder_enabled",
             "estimated_minutes",
             "subtasks",
             "subtasks_total",

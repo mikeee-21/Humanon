@@ -4,8 +4,11 @@ import {
   Animated,
   Easing,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
+  ScrollView,
+  StatusBar,
   Text,
   TextInput,
   TextInputProps,
@@ -13,7 +16,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeContext";
 
 export function NeuScreen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -309,5 +312,90 @@ export function PriorityBadge({ priority }: { priority: 1 | 2 | 3 }) {
         {map.label}
       </Text>
     </View>
+  );
+}
+
+export function NeuBottomSheetModal({
+  visible,
+  onClose,
+  children,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const { palette } = useTheme();
+  const insets = useSafeAreaInsets();
+  const topClearance = Math.max(insets.top, StatusBar.currentHeight || 0, 28) + 28;
+  const bottomClearance = Math.max(insets.bottom, 16) + 12;
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1 }}
+      >
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "flex-end",
+            backgroundColor: "rgba(15, 23, 42, 0.38)",
+            paddingTop: topClearance,
+          }}
+        >
+          <Pressable style={{ flex: 1 }} onPress={onClose} />
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderTopLeftRadius: 28,
+              borderTopRightRadius: 28,
+              borderTopWidth: 1,
+              borderLeftWidth: 1,
+              borderRightWidth: 1,
+              borderColor: palette.border,
+              maxHeight: "100%",
+              overflow: "hidden",
+              ...(Platform.OS === "ios"
+                ? {
+                    shadowColor: palette.shadow,
+                    shadowOffset: { width: 0, height: -4 },
+                    shadowOpacity: 0.12,
+                    shadowRadius: 16,
+                  }
+                : { elevation: 10 }),
+            }}
+          >
+            <View className="items-center pb-2 pt-3">
+              <View
+                style={{
+                  width: 40,
+                  height: 4,
+                  borderRadius: 999,
+                  backgroundColor: palette.border,
+                }}
+              />
+            </View>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                paddingHorizontal: 22,
+                paddingTop: 6,
+                paddingBottom: bottomClearance,
+                gap: 14,
+              }}
+            >
+              {children}
+            </ScrollView>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }

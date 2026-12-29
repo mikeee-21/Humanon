@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
-import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
+import { NeuBottomSheetModal, NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
 
 export function AdminUsersScreen() {
@@ -169,10 +169,7 @@ export function AdminUsersScreen() {
       </ScrollView>
 
       {/* Deactivation Reason Modal */}
-      <Modal visible={Boolean(deactUser)} animationType="slide" transparent>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <View className="flex-1 justify-end bg-black/35">
-          <NeuCard animated={false} className="gap-3.5 rounded-b-none p-6">
+      <NeuBottomSheetModal visible={Boolean(deactUser)} onClose={() => { setDeactUser(null); setReason(""); }}>
             <Text style={{ color: palette.text }} className="text-lg font-extrabold">
               Deactivate @{deactUser?.username}
             </Text>
@@ -196,10 +193,7 @@ export function AdminUsersScreen() {
                 className="flex-1"
               />
             </View>
-          </NeuCard>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </NeuBottomSheetModal>
     </NeuScreen>
   );
 }

@@ -77,6 +77,8 @@ export interface Task {
   priority: 1 | 2 | 3;
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
   due_date: string | null;
+  remind_at: string | null;
+  reminder_enabled: boolean;
   estimated_minutes: number;
   subtasks: Subtask[];
   subtasks_total: number;

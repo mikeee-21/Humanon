@@ -131,7 +131,8 @@
                   data-id="{{ t.id }}" data-title="{{ t.title }}" data-subject="{{ t.subject_id|default:'' }}"
                   data-type="{{ t.task_type }}" data-priority="{{ t.priority }}" data-status="{{ t.status }}"
                   data-recurrence="{{ t.recurrence }}" data-est="{{ t.estimated_minutes }}"
-                  data-due="{{ t.due_date|date:'Y-m-d\TH:i' }}" data-desc="{{ t.description }}">
+                  data-due="{{ t.due_date|date:'Y-m-d\TH:i' }}" data-remind="{{ t.remind_at|date:'Y-m-d\TH:i' }}"
+                  data-remind-enabled="{{ t.reminder_enabled|yesno:'true,false' }}" data-desc="{{ t.description }}">
                   <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
                 </button>
                 <form method="post" action="{% url 'academics:task_delete' t.id %}">{% csrf_token %}
@@ -180,6 +181,11 @@
               <div class="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold {% if t.is_overdue %}text-rose-500{% else %}text-slate-500{% endif %}">
                 <span class="neu-inset px-2.5 py-1">{{ t.get_task_type_display }}</span>
                 <span class="neu-inset px-2.5 py-1">{% if t.due_date %}Due {{ t.due_date|date:"M d, Y g:i A" }}{% else %}Flexible (No deadline){% endif %}</span>
+                {% if not t.reminder_enabled %}
+                  <span class="neu-inset px-2.5 py-1 opacity-70">Reminder off</span>
+                {% elif t.remind_at %}
+                  <span class="neu-inset px-2.5 py-1 text-emerald-700 dark:text-emerald-300">Remind {{ t.remind_at|date:"M d, g:i A" }}</span>
+                {% endif %}
                 {% if t.estimated_minutes %}<span class="neu-inset px-2.5 py-1">Est. {{ t.estimated_minutes }}m</span>{% endif %}
               </div>
               {% if t.description %}<p class="mt-2 text-xs text-slate-500">{{ t.description }}</p>{% endif %}
@@ -216,7 +222,8 @@
               data-id="{{ t.id }}" data-title="{{ t.title }}" data-subject="{{ t.subject_id|default:'' }}"
               data-type="{{ t.task_type }}" data-priority="{{ t.priority }}" data-status="{{ t.status }}"
               data-recurrence="{{ t.recurrence }}" data-est="{{ t.estimated_minutes }}"
-              data-due="{{ t.due_date|date:'Y-m-d\TH:i' }}" data-desc="{{ t.description }}">
+              data-due="{{ t.due_date|date:'Y-m-d\TH:i' }}" data-remind="{{ t.remind_at|date:'Y-m-d\TH:i' }}"
+              data-remind-enabled="{{ t.reminder_enabled|yesno:'true,false' }}" data-desc="{{ t.description }}">
               <i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Edit</span>
             </button>
             <form method="post" action="{% url 'academics:task_delete' t.id %}">{% csrf_token %}
@@ -252,10 +259,9 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{{ task_subtasks_map|json_script:"task-subtasks-data" }}
 <script>
-  const TASK_SUBTASKS = {
-    {% for t in tasks %}"{{ t.id }}": {{ t.subtasks|safe|default:"[]" }},{% endfor %}
-  };
+  const TASK_SUBTASKS = JSON.parse(document.getElementById("task-subtasks-data")?.textContent || "{}");
 
   function openEditTaskFromBtn(btn) {
     const d = btn.dataset;
@@ -269,6 +275,8 @@
       recurrence: d.recurrence,
       estimatedMinutes: Number(d.est || 0),
       dueLocal: d.due,
+      remindLocal: d.remind || "",
+      reminderEnabled: d.remindEnabled !== "false",
       description: d.desc,
       subtasks: TASK_SUBTASKS[d.id] || [],
     });

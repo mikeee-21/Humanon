@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block content %}
 <div class="mx-auto max-w-2xl">
   <form method="post" class="neu-card space-y-5 p-6">
@@ -75,10 +76,16 @@
           <input type="checkbox" name="enable_reminders" {% if form.enable_reminders.value %}checked{% endif %} class="rounded" />
           <span>Enable automatic deadline reminders</span>
         </label>
-        <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-          <input type="checkbox" name="browser_notifications" {% if form.browser_notifications.value %}checked{% endif %} class="rounded" />
-          <span>Enable browser push notifications</span>
-        </label>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+            <input id="browser-notif-checkbox" type="checkbox" name="browser_notifications" {% if form.browser_notifications.value %}checked{% endif %} class="rounded" />
+            <span>Enable desktop browser notification banners</span>
+          </label>
+          <button id="test-desktop-notif-btn" type="button" class="neu-btn px-3 py-1.5 text-xs font-bold">
+            Test Desktop Banner
+          </button>
+        </div>
+        <p id="desktop-notif-status" class="text-[11px] text-slate-500"></p>
       </div>
     {% else %}
       <input type="hidden" name="reminder_hours" value="{{ user.reminder_hours }}" />
@@ -90,4 +97,46 @@
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const chk = document.getElementById("browser-notif-checkbox");
+    const testBtn = document.getElementById("test-desktop-notif-btn");
+    const statusEl = document.getElementById("desktop-notif-status");
+
+    async function ensurePerm() {
+      if (!("Notification" in window)) {
+        if (statusEl) statusEl.textContent = "This browser does not support desktop notifications.";
+        return false;
+      }
+      if (Notification.permission === "granted") return true;
+      if (Notification.permission === "denied") {
+        if (statusEl) statusEl.textContent = "Notifications are blocked in your browser site settings. Click the lock/tune icon in the address bar to allow them.";
+        return false;
+      }
+      const res = await Notification.requestPermission();
+      return res === "granted";
+    }
+
+    chk?.addEventListener("change", async () => {
+      if (chk.checked) {
+        const ok = await ensurePerm();
+        if (statusEl) statusEl.textContent = ok ? "Browser permission granted! Save Preferences to activate background alerts." : statusEl.textContent;
+      }
+    });
+
+    testBtn?.addEventListener("click", async () => {
+      const ok = await ensurePerm();
+      if (!ok) return;
+      const n = new Notification("Humanon Reminder Test", {
+        body: "Desktop banners are active! Your upcoming task reminders will appear right here.",
+        icon: "{% static 'images/humanon_logo.png' %}?v=2",
+      });
+      n.onclick = () => window.focus();
+      if (statusEl) statusEl.textContent = "Test desktop banner sent!";
+    });
+  })();
+</script>
 {% endblock %}

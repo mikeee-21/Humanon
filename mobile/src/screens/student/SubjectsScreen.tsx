@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "../../api/client";
 import { ClassSchedule, Subject } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
-import { NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
+import { NeuBottomSheetModal, NeuButton, NeuCard, NeuInput, NeuInset, NeuPill, NeuScreen } from "../../components/NeuUI";
 import { useTheme } from "../../theme/ThemeContext";
 import { getWorkspaceLabels } from "../../utils/workspace";
 
@@ -190,9 +190,11 @@ export function SubjectsScreen() {
                             </View>
                           ) : null}
                         </View>
-                        <Text style={{ color: palette.muted }} className="mt-0.5 text-xs">
-                          {s.semester} &bull; {s.instructor || "No instructor set"}
-                        </Text>
+                        {(!ws.isGeneral || s.instructor) ? (
+                          <Text style={{ color: palette.muted }} className="mt-0.5 text-xs">
+                            {ws.isGeneral ? s.instructor : `${s.semester} • ${s.instructor || "No instructor set"}`}
+                          </Text>
+                        ) : null}
                       </View>
                     </View>
                   </View>
@@ -300,11 +302,7 @@ export function SubjectsScreen() {
         )}
       </ScrollView>
 
-      <Modal visible={modalOpen} animationType="slide" transparent>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <View className="flex-1 justify-end bg-black/35">
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}>
-            <NeuCard animated={false} className="gap-3.5 rounded-b-none p-6">
+      <NeuBottomSheetModal visible={modalOpen} onClose={() => setModalOpen(false)}>
               <Text style={{ color: palette.text }} className="text-lg font-extrabold">
                 {editingId ? `Edit ${ws.groupSingular}` : `Add ${ws.groupSingular}`}
               </Text>
@@ -323,16 +321,18 @@ export function SubjectsScreen() {
                 </View>
               </View>
 
-              <View className="gap-1.5">
-                <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
-                  {ws.isGeneral ? "Schedule Scope" : "Semester"}
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  <NeuPill label="Year-Round" active={semester === "Year-Round"} onPress={() => setSemester("Year-Round")} />
-                  <NeuPill label="1st Semester" active={semester === "1st Semester"} onPress={() => setSemester("1st Semester")} />
-                  <NeuPill label="2nd Semester" active={semester === "2nd Semester"} onPress={() => setSemester("2nd Semester")} />
+              {!ws.isGeneral ? (
+                <View className="gap-1.5">
+                  <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
+                    Semester
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    <NeuPill label="1st Semester" active={semester === "1st Semester"} onPress={() => setSemester("1st Semester")} />
+                    <NeuPill label="2nd Semester" active={semester === "2nd Semester"} onPress={() => setSemester("2nd Semester")} />
+                    <NeuPill label="Year-Round" active={semester === "Year-Round"} onPress={() => setSemester("Year-Round")} />
+                  </View>
                 </View>
-              </View>
+              ) : null}
 
               {/* Tag Color Picker (Swatches + Custom Hex) */}
               <NeuInset className="gap-2.5">
@@ -388,7 +388,7 @@ export function SubjectsScreen() {
               {/* Weekly Class Schedule Slots */}
               <NeuInset className="gap-2">
                 <Text style={{ color: palette.muted }} className="text-[11px] font-bold uppercase tracking-wider">
-                  Class Schedule Slots (HH:MM)
+                  {ws.isGeneral ? "Weekly Time Blocks (HH:MM)" : "Class Schedule Slots (HH:MM)"}
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                   {DAYS.map((d, idx) => (
@@ -403,7 +403,7 @@ export function SubjectsScreen() {
                     <NeuInput label="End" value={endTime} onChangeText={setEndTime} placeholder="10:30" />
                   </View>
                 </View>
-                <NeuButton title="+ Add Class Time" onPress={handleAddSlot} />
+                <NeuButton title={ws.isGeneral ? "+ Add Time Block" : "+ Add Class Time"} onPress={handleAddSlot} />
                 {slots.map((sl, i) => (
                   <View key={i} className="flex-row items-center justify-between pt-1">
                     <Text style={{ color: palette.text }} className="text-xs font-bold">
@@ -435,11 +435,7 @@ export function SubjectsScreen() {
                   className="flex-1"
                 />
               </View>
-            </NeuCard>
-          </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </NeuBottomSheetModal>
     </NeuScreen>
   );
 }

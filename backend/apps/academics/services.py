@@ -226,6 +226,14 @@ def spawn_next_recurring_task(task: Task) -> Task | None:
         return None
     reset_subs = [{**s, "done": False} for s in (task.subtasks or []) if isinstance(s, dict)]
     base_due = task.due_date or timezone.now()
+    next_due = compute_next_due_date(base_due, task.recurrence)
+    next_remind = None
+    if task.remind_at:
+        if task.due_date:
+            offset = task.due_date - task.remind_at
+            next_remind = next_due - offset
+        else:
+            next_remind = compute_next_due_date(task.remind_at, task.recurrence)
     return Task.objects.create(
         user=task.user,
         subject=task.subject,
@@ -234,7 +242,9 @@ def spawn_next_recurring_task(task: Task) -> Task | None:
         task_type=task.task_type,
         priority=task.priority,
         status=Task.Status.PENDING,
-        due_date=compute_next_due_date(base_due, task.recurrence),
+        due_date=next_due,
+        remind_at=next_remind,
+        reminder_enabled=task.reminder_enabled,
         estimated_minutes=task.estimated_minutes,
         subtasks=reset_subs,
         recurrence=task.recurrence,
